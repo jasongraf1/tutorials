@@ -9,7 +9,8 @@
 #   maps                                        # one row per drawing, with an sf geometry column
 #   plot(sf::st_geometry(maps))
 #
-# Coordinates are WGS84 longitude/latitude (EPSG:4326), rounded to 0.01 degrees.
+# Coordinates are WGS84 longitude/latitude (EPSG:4326). They are rounded to 0.01 degrees (about 1 km) on the UK map
+# and 0.001 degrees (about 110 m) on the West Midlands map.
 # Packages: jsonlite, sf, dplyr, purrr
 
 library(jsonlite)
@@ -24,7 +25,8 @@ decode_pd_map <- function(json) {
   map_dfr(seq_along(o$d), function(i) {
     x <- o$d[[i]]
     p <- unlist(x$p)
-    m <- cbind(cumsum(p[c(TRUE, FALSE)]), cumsum(p[c(FALSE, TRUE)])) / 100   # undo the delta coding
+    u <- if (is.null(o$u)) 100 else o$u        # stored units per degree: 100 (UK map) or 1000 (West Midlands map)
+    m <- cbind(cumsum(p[c(TRUE, FALSE)]), cumsum(p[c(FALSE, TRUE)])) / u     # undo the delta coding
     geom <- if (x$s == "a" && nrow(m) >= 3) st_polygon(list(rbind(m, m[1, ]))) else st_linestring(m)
     tibble(
       n = i,
@@ -33,6 +35,7 @@ decode_pd_map <- function(json) {
       shape = if (identical(class(geom)[2], "POLYGON")) "area" else "line",
       draw_ms = x$ms,
       pointer = x$pt,                 # m = mouse, t = touch, p = pen
+      map = if (is.null(o$m)) "uk" else o$m,   # which map the participant used ("uk" or "wm")
       places_shown = o$pl == 1,
       map_w_px = o$w, map_h_px = o$h,
       task_ms = o$ms,

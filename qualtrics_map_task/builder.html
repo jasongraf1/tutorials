@@ -29,6 +29,8 @@
   input[type=number]{width:6rem}
   .check{display:flex;align-items:flex-start;gap:8px;font-weight:400;margin-top:10px;cursor:pointer}
   .check input{margin-top:4px;width:18px;height:18px;accent-color:var(--ink)}
+  fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:0 0 6px}
+  legend{font-weight:700;font-size:.95rem;padding:0 6px}
   details{margin-top:14px} summary{cursor:pointer;font-weight:700}
   button,a.btn{font:inherit;font-weight:700;font-size:.95rem;border:1px solid #b8b4a8;background:var(--card);color:var(--ink);
     padding:9px 16px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-block}
@@ -45,6 +47,7 @@
   code{background:#efece4;border-radius:5px;padding:1px 5px;font-size:.9em}
   .trouble dt{font-weight:700;margin-top:10px} .trouble dd{margin:2px 0 0;line-height:1.5}
   .note{background:#efeafd;border:1px solid #b9a9ef;border-radius:10px;padding:10px 12px;line-height:1.5;font-size:.95rem}
+  [hidden]{display:none !important}
   footer{text-align:center;padding:20px;color:var(--muted);font-size:.85rem}
 </style>
 </head>
@@ -58,6 +61,14 @@
     <h2>Step 1. Choose your wording</h2>
     <div class="grid" style="margin-top:6px">
       <div>
+        <fieldset>
+          <legend>Which map?</legend>
+          <label class="check"><input type="radio" name="map" value="uk" checked>
+            <span><b>UK and Ireland</b><span class="hint">The whole country (Shetland is left out).</span></span></label>
+          <label class="check"><input type="radio" name="map" value="wm">
+            <span><b>West Midlands</b><span class="hint">A close-up of the region: Shropshire, Herefordshire, Staffordshire, Warwickshire, Worcestershire and the West Midlands boroughs.</span></span></label>
+        </fieldset>
+
         <label for="task">Instruction shown above the map</label>
         <textarea id="task" rows="4"></textarea>
 
@@ -71,7 +82,9 @@
           <span class="hint">Use 0 if drawing should be optional, for example for people who cannot draw.</span></label>
         <input type="number" id="min" min="0" max="20" value="1">
 
-        <label class="check"><input type="checkbox" id="places" checked> Show city names (London, Glasgow, etc.) to help people find their way around</label>
+        <label class="check"><input type="checkbox" id="places" checked> Show city and town names to help people find their way around</label>
+        <label class="check" id="bordersRow" hidden><input type="checkbox" id="borders" checked>
+          <span>Show county and borough boundaries <span class="hint">These help people place themselves, but they can also nudge people to draw along official boundaries. Turn them off if you want drawings to be more spontaneous.</span></span></label>
         <label class="check"><input type="checkbox" id="req" checked> Every drawing must be given a name</label>
 
         <details>
@@ -153,6 +166,13 @@ const DEFAULTS = {
   label:   "What would you call the way people speak here?",
   comment: "Anything else? (e.g. what it sounds like, what you think of it)",
   min: 1, places: true, req: true, max: 10000,
+  // Each map has its own suggested instruction (used until you type your own).
+  maps: {
+    uk: { task: "Draw a line around each area where you think people speak differently. " +
+                "After each line, give the area a name. Draw as many or as few as you like." },
+    wm: { task: "Draw a line around each area where you think people speak differently. " +
+                "After each line, give the area a name. Draw as many or as few as you like.", borders: true }
+  },
   // Where map.html lives on the web. When this page is opened from GitHub Pages this is filled in automatically.
   mapUrl: "https://jasongraf1.github.io/tutorials/qualtrics_map_task/map.html"
 };
@@ -160,20 +180,33 @@ const DEFAULTS = {
 
 const $ = id => document.getElementById(id);
 const here = /^https?:/.test(location.protocol) ? new URL("map.html", location.href).href : DEFAULTS.mapUrl;
-$("task").value = DEFAULTS.task; $("label").value = DEFAULTS.label; $("comment").value = DEFAULTS.comment;
+$("task").value = DEFAULTS.maps.uk.task; $("label").value = DEFAULTS.label; $("comment").value = DEFAULTS.comment;
 $("min").value = DEFAULTS.min; $("places").checked = DEFAULTS.places; $("req").checked = DEFAULTS.req;
 $("max").value = DEFAULTS.max; $("mapurl").value = here;
 
+const currentMap = () => document.querySelector('input[name="map"]:checked').value;
+let taskEdited = false;
+$("task").addEventListener("input", () => { taskEdited = true; });
+document.querySelectorAll('input[name="map"]').forEach(r => r.addEventListener("change", () => {
+  const m = currentMap();
+  $("bordersRow").hidden = !DEFAULTS.maps[m].borders;
+  if (!taskEdited) $("task").value = DEFAULTS.maps[m].task;
+  refresh();
+}));
+
 function settings() {
   const num = (id, lo, hi, dflt) => { const v = parseInt($(id).value, 10); return isNaN(v) ? dflt : Math.min(hi, Math.max(lo, v)); };
-  return {
+  const o = {
     mapUrl: $("mapurl").value.trim() || DEFAULTS.mapUrl,
     opts: {
+      map: currentMap(),
       task: $("task").value.trim(), label: $("label").value.trim(), comment: $("comment").value.trim(),
       min: num("min", 0, 20, 1), places: $("places").checked ? 1 : 0, req: $("req").checked ? 1 : 0,
       max: num("max", 2000, 20000, 10000)
     }
   };
+  if (DEFAULTS.maps[o.opts.map].borders) o.opts.borders = $("borders").checked ? 1 : 0;   // only maps that have boundaries
+  return o;
 }
 
 /* The code students paste into Qualtrics. */

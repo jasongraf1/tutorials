@@ -8,13 +8,34 @@ Qualtrics survey by pasting one code snippet into one question.
 | File | Purpose |
 |---|---|
 | `builder.html` | **Start here.** Students choose wording and options, copy the snippet, and follow the how-to steps. |
-| `map.html` | The map task itself. It runs inside an iframe in the survey. Open it directly for a practice run. |
+| `map.html` | The map task itself. It runs inside an iframe in the survey. Open it directly for a practice run (add `?map=wm` for the West Midlands). |
+| `maps/uk.js`, `maps/wm.js` | One file per map: outline, bounds, city labels and how finely drawings are stored. `map.html` loads the one it is asked for. Keep this folder next to `map.html`. |
 | `decode_pd_map.R` | Turns the saved data into one row per drawing with an `sf` geometry (WGS84 lon/lat). |
+| `tools/make_region_map.py` | Builds a new regional map file (like `maps/wm.js`) from open boundary data. Only needed if you want another region. |
 
 Put the folder at `qualtrics_map_task/` in the `tutorials` repo. `map.html` expects `../cat-favicon.png`.
 After GitHub Pages deploys, `builder.html` is at
 `https://jasongraf1.github.io/tutorials/qualtrics_map_task/builder.html`.
 When opened from the web it fills in the correct `map.html` address itself.
+
+## Maps
+
+| Map | `map=` | Detail | Stored precision |
+|---|---|---|---|
+| UK and Ireland (Shetland left out; Orkney kept) | `uk` | Coastline, 8 cities | 0.01° (about 1 km) |
+| West Midlands region | `wm` | Region outline, neighbouring counties in grey, optional county and borough boundaries (14 units), 9 towns and cities | 0.001° (about 110 m) |
+
+The builder's "Which map?" choice sets `map=`; for the West Midlands it also offers `borders=1/0`. Boundaries can
+influence where people draw, so consider switching them off for a more spontaneous task.
+
+**Sources.** UK outline: Natural Earth 1:50m countries. West Midlands: Natural Earth 1:10m admin-1 (county and
+borough level), clipped and simplified. Both are public domain. City and town positions are approximate
+(entered by hand). Check them against a trusted source before publication.
+
+**Adding a map.** The base map is loaded by the page and never saved in Qualtrics, so its size has no effect on
+the stored data. A bigger map file only means a slower page load. What goes into Qualtrics is the participant's
+drawings: the number of points (simplified automatically) times the stored precision. To add another region, run
+`tools/make_region_map.py` (instructions in its header), then add the map to the `DEFAULTS.maps` list in `builder.html`.
 
 ## How it works
 
@@ -36,14 +57,15 @@ accepts messages from the iframe it created, from the map's origin.
 One JSON string per participant, for example:
 
 ```
-{"v":"pdq 0.1","pl":1,"w":364,"h":548,"ms":3438,"n":1,
+{"v":"pdq 0.2","m":"uk","u":100,"pl":1,"w":364,"h":475,"ms":3455,"n":1,
  "d":[{"l":"Brummie","c":"comment","s":"a","ms":2100,"pt":"m","p":[-530,5394,12,-3,...]}]}
 ```
 
 `v` app version, `pl` cities shown, `w`/`h` displayed map size in px, `ms` time on task, `n` number of drawings.
 Each drawing: `l` name, `c` comment, `s` shape (`a` area, `l` line), `ms` drawing time, `pt` pointer (m/t/p),
-`p` points as whole hundredths of a degree (first point absolute, then changes from point to point).
-Strokes are simplified (Douglas-Peucker) and rounded to 0.01° (about 1 km). The data is shrunk further
+`p` points as whole units of 1/`u` degree (first point absolute, then changes from point to point). `m` is the map
+used (`uk` or `wm`) and `u` its precision (100 or 1000), so the R script knows how to decode it.
+Strokes are simplified (Douglas-Peucker) and rounded. The data is shrunk further
 automatically if it would exceed the character budget (`max`, default 10 000).
 
 ## What simplified or limits
@@ -59,6 +81,7 @@ automatically if it would exceed the character budget (`max`, default 10 000).
 - [ ] Ask your Qualtrics administrator that custom JavaScript and embedded pages are allowed on your account.
 - [ ] Paste the snippet into a Text Entry (essay) question. In Preview, the map appears and the text box is hidden.
 - [ ] Next is hidden until you save a drawing, hidden again while the naming box is open, and shown after saving.
+- [ ] Try each map you plan to use (UK and West Midlands). Check city labels are sensible and the boundaries option does what you expect.
 - [ ] Draw an area and a line. Check both get numbered badges and appear in "Your drawings".
 - [ ] Press Back then forward: your drawings are still there.
 - [ ] Complete the **anonymous link** on a phone (iPhone Safari and Android Chrome). Drawing works, and the page still scrolls when you swipe outside the map.
@@ -69,7 +92,8 @@ automatically if it would exceed the character budget (`max`, default 10 000).
 
 ## Tested here, and not
 
-Tested with a stand-in "Qualtrics" page on a different origin, in desktop Chrome with a mouse: snippet generation,
+Tested with a stand-in "Qualtrics" page on a different origin, in desktop Chrome with a mouse: snippet generation
+for both maps, drawings landing at the right longitude and latitude on both maps (checked by decoding the saved data),
 message passing, saving, restoring after reload, undo, Next show/hide, `MAP_NOT_LOADED` fallback, wrong-question-type
 warning, data size under a stress scribble, and the layout at 390 px and 1100 px wide.
 
