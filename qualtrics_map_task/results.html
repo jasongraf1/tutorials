@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map task results viewer</title>
+<link rel="icon" type="image/png" href="../cat-favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#f7f6f2; --ink:#1f2933; --muted:#5b6672; --card:#ffffff; --line:#e3e0d8; --accent:#6741d9; --bad:#a61e1e; --ok:#2b8a3e; }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;}
+  main{max-width:1000px;margin:0 auto;padding:24px 16px 20px}
+  h1{font-size:clamp(1.5rem,3vw,2.1rem);margin:0 0 6px}
+  h2{font-size:1.2rem;margin:0 0 8px}
+  .sub{margin:0 0 18px;color:var(--muted);font-size:clamp(.95rem,1.6vw,1.1rem);max-width:70ch;line-height:1.45}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:start}
+  @media (max-width:800px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-weight:700;font-size:.95rem;margin:12px 0 4px}
+  .hint{font-weight:400;color:var(--muted);font-size:.85rem}
+  select,input[type=file]{width:100%;font:inherit;font-size:1rem;padding:8px 10px;border:1px solid #b8b4a8;border-radius:8px;background:#fff;color:var(--ink)}
+  .check{display:flex;align-items:flex-start;gap:8px;font-weight:400;margin-top:10px;cursor:pointer}
+  .check input{margin-top:4px;width:18px;height:18px;accent-color:var(--ink)}
+  fieldset{border:1px solid var(--line);border-radius:10px;padding:6px 12px 10px;margin:12px 0 0}
+  legend{font-weight:700;font-size:.95rem;padding:0 6px}
+  button{font:inherit;font-weight:700;font-size:.95rem;border:1px solid #b8b4a8;background:var(--card);color:var(--ink);
+    padding:9px 16px;border-radius:999px;cursor:pointer}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+  canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .msg{min-height:1.3em;margin:8px 0 0;line-height:1.45}
+  .msg.bad{color:var(--bad);font-weight:700} .msg.ok{color:var(--ok);font-weight:700}
+  .note{background:#efeafd;border:1px solid #b9a9ef;border-radius:10px;padding:10px 12px;line-height:1.5;font-size:.95rem}
+  [hidden]{display:none !important}
+  footer{text-align:center;padding:20px;color:var(--muted);font-size:.85rem}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Map task results viewer</h1>
+  <p class="sub">Upload the CSV you exported from Qualtrics and see each participant's drawings, plus all drawings combined.
+    Everything happens in your browser. Your file is not uploaded anywhere.</p>
+
+  <div class="card">
+    <h2>Step 1. Upload your Qualtrics export</h2>
+    <label for="file">CSV file <span class="hint">(In Qualtrics: Data &amp; Analysis, then Export &amp; Import, then Export Data, then CSV.)</span></label>
+    <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv">
+    <div class="row"><button type="button" id="exampleBtn">Or try the example data</button></div>
+    <p class="msg" id="loadMsg" role="status"></p>
+
+    <div id="opts" hidden>
+      <div class="grid">
+        <div>
+          <label for="mapCol">Column that holds the map data</label>
+          <select id="mapCol"></select>
+          <label for="idCol">Name the participants by <span class="hint">(Numbers are safest if you will share the images.)</span></label>
+          <select id="idCol"></select>
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" id="skipPreview" checked> Skip survey previews (test runs made with the Preview button)</label>
+          <label class="check"><input type="checkbox" id="onlyFinished"> Only include people who finished the survey</label>
+          <p class="hint" id="countsMsg" style="margin-top:12px"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="aggCard" hidden>
+    <h2>Step 2. All drawings together</h2>
+    <div class="grid">
+      <div>
+        <label for="aggMap" id="aggMapLab">Map</label>
+        <select id="aggMap"></select>
+        <label for="aggLabel">Which drawings? <span class="hint">Names are matched ignoring capitals and punctuation, so "Brummie" and "brummie." count together.</span></label>
+        <select id="aggLabel"></select>
+        <fieldset>
+          <legend>Style</legend>
+          <label class="check"><input type="radio" name="mode" value="overlay" checked>
+            <span><b>Overlay</b><span class="hint"> Every area drawn see-through. Darker where more people overlap.</span></span></label>
+          <label class="check"><input type="radio" name="mode" value="density">
+            <span><b>Density</b><span class="hint"> Colours show how many people included each place in an area they drew.</span></span></label>
+        </fieldset>
+        <label class="check" id="linesRow"><input type="checkbox" id="aggLines" checked> Also show lines (overlay only)</label>
+        <label class="check"><input type="checkbox" id="aggPlaces" checked> Show city and town names</label>
+        <label class="check" id="aggBordersRow"><input type="checkbox" id="aggBorders" checked> Show county and borough boundaries</label>
+        <div class="row"><button type="button" class="primary" id="aggDl">Download this image (PNG)</button></div>
+        <p class="msg" id="aggMsg" role="status"></p>
+      </div>
+      <div><canvas id="aggCanvas" aria-label="Combined map of all drawings"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" id="indCard" hidden>
+    <h2>Step 3. One image per participant</h2>
+    <div class="grid">
+      <div>
+        <label for="indSel">Preview a participant</label>
+        <select id="indSel"></select>
+        <label class="check"><input type="checkbox" id="indComments" checked> Include their comments under the map</label>
+        <label class="check"><input type="checkbox" id="indPlaces" checked> Show city and town names</label>
+        <label class="check" id="indBordersRow"><input type="checkbox" id="indBorders" checked> Show county and borough boundaries</label>
+        <div class="row">
+          <button type="button" class="primary" id="zipBtn">Download all as a zip of images</button>
+        </div>
+        <p class="msg" id="zipMsg" role="status"></p>
+      </div>
+      <div><canvas id="indCanvas" aria-label="Map showing one participant's drawings"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" id="dataCard" hidden>
+    <h2>Step 4. The drawings as data (optional)</h2>
+    <p style="margin-top:0;line-height:1.5">One row per drawing, with the name, comment, shape and the outline as text
+      (WKT, in longitude and latitude), ready for R, Python or QGIS.</p>
+    <div class="row"><button type="button" id="csvBtn">Download drawings (CSV)</button></div>
+  </div>
+
+  <p class="note">Images can include participants' comments. Treat downloaded images and files as research data and store
+    them as your ethics approval says.</p>
+</main>
+<footer>&copy; 2026 Jason Grafmiller. Made with help of Claude</footer>
+
+<script>
+/* ================== SETTINGS – edit this part ================== */
+const IMG_WIDTH = 1000;            // width in pixels of the images
+const MAX_DRAWINGS = 200;          // safety limits when reading a file
+const MAX_POINTS = 6000;
+const COLOURS = ["#1c6dd0", "#d9480f", "#6741d9", "#2b8a3e", "#c2255c", "#0b7285", "#8f5a00", "#495057"];
+const AGG_COLOUR = "103,65,217";   // overlay colour (red,green,blue)
+const AGG_LINE_COLOUR = "217,72,15";
+const DENSITY_RAMP = ["#f1ecff", "#c8b8f4", "#9677e6", "#6741d9", "#34208a"];   // light to dark, one hue
+const DATA_PREFIX = '{"v":"pdq';   // map data always starts like this
+const EXAMPLE_FILE = "example_export.csv";
+/* =============================================================== */
+
+const $ = id => document.getElementById(id);
+const FONT = '"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif';
+let TABLE = null;          // parsed CSV rows
+let PEOPLE = [];           // participants after filtering
+const MAPS = {};           // loaded map files
+
+/* ---------- CSV reading (handles quotes, commas and line breaks inside cells) ---------- */
+function parseTable(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const first = text.slice(0, text.search(/\r|\n|$/));
+  const delim = (first.split("\t").length > first.split(",").length) ? "\t" : ",";
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c;
+    } else if (c === '"') q = true;
+    else if (c === delim) { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+
+/* ---------- Reading one participant's map data ---------- */
+function readMapCell(str) {
+  let o;
+  try { o = JSON.parse(str); } catch (e) { return null; }
+  if (!o || !Array.isArray(o.d) || o.d.length > MAX_DRAWINGS) return null;
+  const mapId = typeof o.m === "string" && /^[a-z0-9_]{1,20}$/.test(o.m) ? o.m : "uk";
+  const U = Number(o.u) > 0 ? Number(o.u) : 100;
+  const drawings = [];
+  for (const x of o.d) {
+    if (!x || !Array.isArray(x.p) || x.p.length < 4 || x.p.length > MAX_POINTS * 2) continue;
+    let X = 0, Y = 0; const pts = [];
+    for (let k = 0; k + 1 < x.p.length; k += 2) {
+      X += Number(x.p[k]); Y += Number(x.p[k + 1]);
+      if (!isFinite(X) || !isFinite(Y)) { pts.length = 0; break; }
+      pts.push([X / U, Y / U]);
+    }
+    if (pts.length < 2) continue;
+    drawings.push({ label: String(x.l == null ? "" : x.l), comment: String(x.c == null ? "" : x.c),
+      closed: x.s === "a" && pts.length >= 3, pts, ms: x.ms, pointer: x.pt });
+  }
+  return { mapId, drawings, version: o.v, taskMs: o.ms };
+}
+
+/* ---------- Step 1: after a file is read ---------- */
+function loadText(text, name) {
+  $("loadMsg").className = "msg"; $("loadMsg").textContent = "";
+  const rows = parseTable(text);
+  if (rows.length < 2) return fail("That file looks empty.");
+  const header = rows[0];
+  // find the column(s) that hold map data
+  const found = header.map((h, c) => ({ c, h, n: rows.slice(1).filter(r => (r[c] || "").startsWith(DATA_PREFIX)).length })).filter(x => x.n > 0);
+  if (!found.length) return fail("I could not find any map data in this file. Check that you exported the right survey, and that the map question was answered by at least one person. Preview answers are not recorded, so use real responses from the survey link.");
+  found.sort((a, b) => b.n - a.n);
+  TABLE = { rows, header, name };
+  fillSelect($("mapCol"), found.map(x => ({ v: x.c, t: `${x.h || "(column " + (x.c + 1) + ")"}  (${x.n} responses)` })));
+  const idOpts = [{ v: "num", t: "Numbers (P001, P002, ...)" }];
+  header.forEach((h, c) => { if (h) idOpts.push({ v: c, t: h }); });
+  fillSelect($("idCol"), idOpts, "num");
+  $("opts").hidden = false;
+  rebuild();
+}
+function fail(msg) { $("loadMsg").className = "msg bad"; $("loadMsg").textContent = msg; return false; }
+function fillSelect(sel, opts, value) {
+  sel.replaceChildren();
+  opts.forEach(o => { const e = document.createElement("option"); e.value = o.v; e.textContent = o.t; sel.appendChild(e); });
+  if (value !== undefined) sel.value = value;
+}
+
+function colIndex(name) { return TABLE.header.indexOf(name); }
+function rebuild() {
+  const { rows, header } = TABLE;
+  const mc = +$("mapCol").value, ic = $("idCol").value;
+  const st = colIndex("Status"), fin = colIndex("Finished");
+  let previews = 0, unfinished = 0, failed = 0, empty = 0, bad = 0;
+  PEOPLE = [];
+  for (let r = 1; r < rows.length; r++) {
+    const cell = rows[r][mc] || "";
+    if (cell === "MAP_NOT_LOADED") { failed++; continue; }
+    if (!cell.startsWith(DATA_PREFIX)) continue;           // header rows, blanks
+    const sv = st >= 0 ? (rows[r][st] || "").trim() : "";
+    if ($("skipPreview").checked && (sv === "Survey Preview" || sv === "1")) { previews++; continue; }
+    const fv = fin >= 0 ? (rows[r][fin] || "").trim().toLowerCase() : "true";
+    if ($("onlyFinished").checked && !(fv === "true" || fv === "1")) { unfinished++; continue; }
+    const rec = readMapCell(cell);
+    if (!rec) { bad++; continue; }
+    if (!rec.drawings.length) { empty++; continue; }
+    const k = PEOPLE.length + 1;
+    let id = "P" + String(k).padStart(3, "0");
+    if (ic !== "num") { const v = (rows[r][+ic] || "").trim(); if (v) id = v; }
+    PEOPLE.push({ id, k, ...rec });
+  }
+  const parts = [`${PEOPLE.length} participant${PEOPLE.length === 1 ? "" : "s"} with drawings`];
+  if (previews) parts.push(`${previews} preview${previews === 1 ? "" : "s"} skipped`);
+  if (unfinished) parts.push(`${unfinished} unfinished skipped`);
+  if (empty) parts.push(`${empty} with no drawings`);
+  if (failed) parts.push(`${failed} where the map did not load`);
+  if (bad) parts.push(`${bad} unreadable`);
+  $("countsMsg").textContent = parts.join(" · ") + ".";
+  $("loadMsg").className = "msg ok"; $("loadMsg").textContent = `Read "${TABLE.name}".`;
+  setupViews();
+}
+
+/* ---------- Map files ---------- */
+function loadMap(id) {
+  return new Promise(resolve => {
+    if (MAPS[id]) return resolve(MAPS[id]);
+    if (!/^[a-z0-9_]{1,20}$/.test(id)) return resolve(null);
+    const s = document.createElement("script");
+    s.src = "maps/" + id + ".js";
+    s.onload = () => {
+      const m = window.PD_MAPS && window.PD_MAPS[id];
+      if (!m) return resolve(null);
+      const B = m.bounds, K = Math.cos(m.centreLat * Math.PI / 180), S = 743 / ((B.east - B.west) * K);
+      MAPS[id] = { m, K, S, VB_H: (B.north - B.south) * S, proj: (lon, lat) => [(lon - B.west) * K * S, (B.north - lat) * S],
+        hasBorders: m.layers.some(l => l.show === "borders") };
+      resolve(MAPS[id]);
+    };
+    s.onerror = () => resolve(null);
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- Drawing helpers ---------- */
+function drawBase(ctx, M, W, opt) {
+  const f = W / 743, g = W / 366;
+  ctx.fillStyle = M.m.background; ctx.fillRect(0, 0, W, M.VB_H * f);
+  for (const L of M.m.layers) {
+    if (L.show === "borders" && !opt.borders) continue;
+    const p = new Path2D();
+    const add = (pts, closed) => { pts.forEach(([lon, lat], i) => { const [x, y] = M.proj(lon, lat); i ? p.lineTo(x * f, y * f) : p.moveTo(x * f, y * f); }); if (closed) p.closePath(); };
+    (L.rings || []).forEach(r => add(r, true)); (L.lines || []).forEach(l => add(l, false));
+    if (L.fill && L.fill !== "none") { ctx.fillStyle = L.fill; ctx.fill(p, "evenodd"); }
+    if (L.stroke && L.stroke !== "none") { ctx.strokeStyle = L.stroke; ctx.lineWidth = (L.sw || 1) * g; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(p); }
+  }
+  if (opt.places && !opt.placesOnTop) drawPlaces(ctx, M, W, "#5b6672");
+}
+function drawPlaces(ctx, M, W, colour) {
+  const f = W / 743;
+  ctx.font = `${22 * f}px ${FONT}`; ctx.lineJoin = "round"; ctx.textBaseline = "alphabetic";
+  for (const p of M.m.places) {
+    const [x, y] = M.proj(p.lon, p.lat), left = p.side === "l";
+    ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x * f, y * f, 5 * f, 0, 7); ctx.fill();
+    ctx.textAlign = left ? "right" : "left";
+    const tx = (left ? x - 9 : x + 9) * f, ty = (y + 7) * f;
+    ctx.strokeStyle = "rgba(251,250,246,.92)"; ctx.lineWidth = 5 * f; ctx.strokeText(p.name, tx, ty);
+    ctx.fillStyle = colour; ctx.fillText(p.name, tx, ty);
+  }
+}
+function pathOf(M, d, f) {
+  const p = new Path2D();
+  d.pts.forEach(([lon, lat], i) => { const [x, y] = M.proj(lon, lat); i ? p.lineTo(x * f, y * f) : p.moveTo(x * f, y * f); });
+  if (d.closed) p.closePath();
+  return p;
+}
+function anchor(M, d, f) {
+  const P = d.pts.map(([lon, lat]) => M.proj(lon, lat));
+  if (d.closed) return [P.reduce((a, p) => a + p[0], 0) / P.length * f, P.reduce((a, p) => a + p[1], 0) / P.length * f];
+  const m = P[Math.floor(P.length / 2)]; return [m[0] * f, m[1] * f];
+}
+function wrap(ctx, text, maxW) {
+  const words = text.replace(/\s+/g, " ").trim().split(" "), lines = []; let cur = "";
+  for (const w of words) {
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+const newCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = Math.ceil(h); return c; };
+const norm = s => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s'-]/gu, "").replace(/\s+/g, " ").trim();
+
+/* ---------- One participant ---------- */
+function renderPerson(P, M, opt) {
+  const W = IMG_WIDTH, f = W / 743, g = W / 1000, pad = 32, mapH = M.VB_H * f;
+  const probe = newCanvas(W, 10).getContext("2d");
+  // legend layout
+  const entries = P.drawings.map((d, i) => {
+    probe.font = `700 ${26 * g}px ${FONT}`; const head = wrap(probe, `${d.label || "(no name)"}`, W - 2 * pad - 60 * g);
+    probe.font = `${22 * g}px ${FONT}`; const com = opt.comments && d.comment ? wrap(probe, d.comment, W - 2 * pad - 60 * g) : [];
+    return { d, i, head, com, h: (head.length * 32 + com.length * 28 + 22) * g };
+  });
+  const headerH = 86 * g, legendH = entries.reduce((a, e) => a + e.h, 0) + 40 * g;
+  const c = newCanvas(W, headerH + mapH + legendH), ctx = c.getContext("2d");
+  ctx.fillStyle = "#f7f6f2"; ctx.fillRect(0, 0, W, c.height);
+  ctx.fillStyle = "#1f2933"; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  ctx.font = `700 ${36 * g}px ${FONT}`; ctx.fillText(P.id, pad, 48 * g);
+  ctx.fillStyle = "#5b6672"; ctx.font = `${22 * g}px ${FONT}`;
+  ctx.fillText(`${P.drawings.length} drawing${P.drawings.length === 1 ? "" : "s"} · ${M.m.name} map`, pad, 76 * g);
+  ctx.save(); ctx.translate(0, headerH);
+  drawBase(ctx, M, W, opt);
+  P.drawings.forEach((d, i) => {
+    const col = COLOURS[i % COLOURS.length], p = pathOf(M, d, f);
+    if (d.closed) { ctx.globalAlpha = .2; ctx.fillStyle = col; ctx.fill(p); ctx.globalAlpha = 1; }
+    ctx.strokeStyle = col; ctx.lineWidth = 4 * g; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(p);
+  });
+  P.drawings.forEach((d, i) => {
+    const [x, y] = anchor(M, d, f);
+    ctx.fillStyle = COLOURS[i % COLOURS.length]; ctx.beginPath(); ctx.arc(x, y, 20 * g, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3 * g; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = `700 ${24 * g}px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(i + 1, x, y + 8 * g);
+  });
+  ctx.restore();
+  // legend
+  let y = headerH + mapH + 40 * g;
+  for (const e of entries) {
+    ctx.fillStyle = COLOURS[e.i % COLOURS.length]; ctx.beginPath(); ctx.arc(pad + 16 * g, y - 8 * g, 16 * g, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = `700 ${20 * g}px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(e.i + 1, pad + 16 * g, y - 1 * g);
+    ctx.textAlign = "left"; ctx.fillStyle = "#1f2933"; ctx.font = `700 ${26 * g}px ${FONT}`;
+    e.head.forEach((t, k) => ctx.fillText(t + (k === 0 ? (e.d.closed ? "" : "  (line)") : ""), pad + 52 * g, y + k * 32 * g));
+    let yy = y + (e.head.length - 1) * 32 * g;
+    ctx.fillStyle = "#5b6672"; ctx.font = `${22 * g}px ${FONT}`;
+    e.com.forEach((t, k) => ctx.fillText(t, pad + 52 * g, yy + 28 * g * (k + 1)));
+    y += e.h;
+  }
+  return c;
+}
+
+/* ---------- Everyone together ---------- */
+function rampColour(t) {
+  const n = DENSITY_RAMP.length - 1, x = Math.min(1, Math.max(0, t)) * n, i = Math.min(n - 1, Math.floor(x)), u = x - i;
+  const a = DENSITY_RAMP[i], b = DENSITY_RAMP[i + 1], h = s => [1, 3, 5].map(k => parseInt(s.slice(k, k + 2), 16));
+  const A = h(a), B = h(b); return A.map((v, k) => Math.round(v + (B[k] - v) * u));
+}
+function selectedDrawings(P, label) {
+  return P.drawings.filter(d => label === "*" || norm(d.label) === label);
+}
+function renderAggregate(M, mapId, label, labelText, opt) {
+  const W = IMG_WIDTH, f = W / 743, g = W / 1000, mapH = M.VB_H * f, headerH = 96 * g, footerH = (opt.mode === "density" ? 120 : 70) * g;
+  const people = PEOPLE.filter(P => P.mapId === mapId);
+  let nPeople = 0, nAreas = 0, nLines = 0;
+  const per = people.map(P => {
+    const sel = selectedDrawings(P, label);
+    const areas = sel.filter(d => d.closed), lines = sel.filter(d => !d.closed);
+    if (areas.length || (opt.mode === "overlay" && opt.lines && lines.length)) nPeople++;
+    nAreas += areas.length; nLines += lines.length;
+    return { areas, lines };
+  });
+  const c = newCanvas(W, headerH + mapH + footerH), ctx = c.getContext("2d");
+  ctx.fillStyle = "#f7f6f2"; ctx.fillRect(0, 0, W, c.height);
+  ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#1f2933"; ctx.font = `700 ${34 * g}px ${FONT}`;
+  const title = label === "*" ? "All drawings" : `Drawings named “${labelText}”`;
+  ctx.fillText(title, 32 * g, 46 * g);
+  ctx.fillStyle = "#5b6672"; ctx.font = `${22 * g}px ${FONT}`;
+  const sub = `${nPeople} participant${nPeople === 1 ? "" : "s"} · ${nAreas} area${nAreas === 1 ? "" : "s"}` + (nLines ? ` · ${nLines} line${nLines === 1 ? "" : "s"}` : "") + ` · ${M.m.name} map`;
+  ctx.fillText(sub, 32 * g, 78 * g);
+  ctx.save(); ctx.translate(0, headerH);
+  drawBase(ctx, M, W, { ...opt, placesOnTop: true });
+  if (opt.mode === "overlay") {
+    const alpha = Math.min(0.3, Math.max(0.05, 2 / Math.max(1, nPeople)));
+    per.forEach(({ areas }) => areas.forEach(d => {
+      const p = pathOf(M, d, f);
+      ctx.fillStyle = `rgba(${AGG_COLOUR},${alpha})`; ctx.fill(p);
+      ctx.strokeStyle = `rgba(${AGG_COLOUR},0.35)`; ctx.lineWidth = 2 * g; ctx.lineJoin = "round"; ctx.stroke(p);
+    }));
+    if (opt.lines) per.forEach(({ lines }) => lines.forEach(d => {
+      ctx.strokeStyle = `rgba(${AGG_LINE_COLOUR},0.45)`; ctx.lineWidth = 3 * g; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(pathOf(M, d, f));
+    }));
+    if (opt.places) drawPlaces(ctx, M, W, "#1f2933");
+    ctx.restore();
+    ctx.fillStyle = "#5b6672"; ctx.font = `${22 * g}px ${FONT}`;
+    ctx.fillText("Each area is drawn see-through, so darker places were included by more people.", 32 * g, headerH + mapH + 40 * g);
+  } else {
+    // density: how many participants had each place inside an area they drew
+    const RW = 500, RH = Math.round(RW * M.VB_H / 743), rf = RW / 743;
+    const off = newCanvas(RW, RH), octx = off.getContext("2d", { willReadFrequently: true });
+    const counts = new Uint16Array(RW * RH); let max = 0;
+    per.forEach(({ areas }) => {
+      if (!areas.length) return;
+      octx.clearRect(0, 0, RW, RH); octx.fillStyle = "#000";
+      areas.forEach(d => octx.fill(pathOf(M, d, rf)));
+      const px = octx.getImageData(0, 0, RW, RH).data;
+      for (let i = 0; i < counts.length; i++) if (px[i * 4 + 3] > 127) { if (++counts[i] > max) max = counts[i]; }
+    });
+    const img = octx.createImageData(RW, RH);
+    for (let i = 0; i < counts.length; i++) if (counts[i]) {
+      const col = rampColour(max > 1 ? (counts[i] - 1) / (max - 1) : 1);
+      img.data[i * 4] = col[0]; img.data[i * 4 + 1] = col[1]; img.data[i * 4 + 2] = col[2]; img.data[i * 4 + 3] = 215;
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(off, 0, 0, W, M.VB_H * f);
+    // keep the coastline and place names readable on top
+    ctx.strokeStyle = "rgba(31,41,51,.45)"; ctx.lineWidth = W / 366; ctx.lineJoin = "round";
+    for (const L of M.m.layers) {
+      if (L.name === "borders" || L.name === "context") continue;
+      const p = new Path2D(), add = (pts, closed) => { pts.forEach(([lon, lat], i) => { const [x, y] = M.proj(lon, lat); i ? p.lineTo(x * f, y * f) : p.moveTo(x * f, y * f); }); if (closed) p.closePath(); };
+      (L.rings || []).forEach(r => add(r, true)); (L.lines || []).forEach(l => add(l, false)); ctx.stroke(p);
+    }
+    if (opt.places) drawPlaces(ctx, M, W, "#1f2933");
+    ctx.restore();
+    // colour key
+    const kx = 32 * g, ky = headerH + mapH + 34 * g, kw = 360 * g, kh = 26 * g;
+    for (let i = 0; i < kw; i++) { const col = rampColour(i / (kw - 1)); ctx.fillStyle = `rgb(${col.join(",")})`; ctx.fillRect(kx + i, ky, 1.2, kh); }
+    ctx.strokeStyle = "#8a96a3"; ctx.lineWidth = 1; ctx.strokeRect(kx, ky, kw, kh);
+    ctx.fillStyle = "#1f2933"; ctx.font = `${22 * g}px ${FONT}`; ctx.textAlign = "left"; ctx.fillText("1", kx, ky + kh + 28 * g);
+    ctx.textAlign = "right"; ctx.fillText(String(Math.max(1, max)), kx + kw, ky + kh + 28 * g);
+    ctx.textAlign = "left"; ctx.fillStyle = "#5b6672";
+    ctx.fillText("Number of participants who included this place in an area they drew", kx, ky + kh + 58 * g);
+  }
+  return c;
+}
+
+/* ---------- Screen controls ---------- */
+const state = { agg: null };
+async function setupViews() {
+  const has = PEOPLE.length > 0;
+  ["aggCard", "indCard", "dataCard"].forEach(id => $(id).hidden = !has);
+  if (!has) return;
+  await document.fonts.load(`700 26px ${FONT}`).catch(() => {});
+  // load every map that is used
+  const ids = [...new Set(PEOPLE.map(p => p.mapId))];
+  const missing = [];
+  for (const id of ids) if (!(await loadMap(id))) missing.push(id);
+  if (missing.length) {
+    $("loadMsg").className = "msg bad";
+    $("loadMsg").textContent = `Some participants used a map I could not load (${missing.join(", ")}). Check that the maps/ folder is next to this page.`;
+    PEOPLE = PEOPLE.filter(p => !missing.includes(p.mapId));
+  }
+  const okIds = ids.filter(i => !missing.includes(i));
+  if (!PEOPLE.length) { ["aggCard", "indCard", "dataCard"].forEach(id => $(id).hidden = true); return; }
+  // aggregate: map choice
+  const prev = $("aggMap").value;
+  fillSelect($("aggMap"), okIds.map(id => ({ v: id, t: `${MAPS[id].m.name} (${PEOPLE.filter(p => p.mapId === id).length} participants)` })));
+  if (okIds.includes(prev)) $("aggMap").value = prev;
+  $("aggMap").hidden = $("aggMapLab").hidden = okIds.length < 2;
+  setupLabels();
+  // individual list
+  fillSelect($("indSel"), PEOPLE.map((p, i) => ({ v: i, t: `${p.id} (${p.drawings.length})` })));
+  drawIndividual(); drawAggregate();
+}
+function setupLabels() {
+  const mapId = $("aggMap").value, map = {};
+  PEOPLE.filter(p => p.mapId === mapId).forEach(P => P.drawings.forEach(d => {
+    const k = norm(d.label); if (!k) return;
+    const e = map[k] || (map[k] = { k, people: new Set(), forms: {} });
+    e.people.add(P.k); e.forms[d.label.trim()] = (e.forms[d.label.trim()] || 0) + 1;
+  }));
+  const list = Object.values(map).map(e => ({ ...e, text: Object.entries(e.forms).sort((a, b) => b[1] - a[1])[0][0], n: e.people.size }))
+    .sort((a, b) => b.n - a.n || a.text.localeCompare(b.text));
+  state.labelText = Object.fromEntries(list.map(e => [e.k, e.text]));
+  const prev = $("aggLabel").value;
+  fillSelect($("aggLabel"), [{ v: "*", t: "All drawings" }, ...list.map(e => ({ v: e.k, t: `${e.text}  (${e.n} ${e.n === 1 ? "person" : "people"})` }))]);
+  if (prev && [...$("aggLabel").options].some(o => o.value === prev)) $("aggLabel").value = prev;
+  const M = MAPS[mapId];
+  $("aggBordersRow").hidden = !(M && M.hasBorders);
+}
+const showCanvas = (dest, src) => { dest.width = src.width; dest.height = src.height; dest.getContext("2d").drawImage(src, 0, 0); };
+function indOpts(M) { return { places: $("indPlaces").checked, borders: $("indBorders").checked, comments: $("indComments").checked }; }
+function drawIndividual() {
+  const P = PEOPLE[+$("indSel").value]; if (!P) return;
+  const M = MAPS[P.mapId]; $("indBordersRow").hidden = !PEOPLE.some(p => MAPS[p.mapId] && MAPS[p.mapId].hasBorders);
+  showCanvas($("indCanvas"), renderPerson(P, M, indOpts(M)));
+}
+function aggOpts() {
+  return { mode: document.querySelector('input[name="mode"]:checked').value, lines: $("aggLines").checked,
+    places: $("aggPlaces").checked, borders: $("aggBorders").checked };
+}
+function drawAggregate() {
+  const id = $("aggMap").value, M = MAPS[id]; if (!M) return;
+  const opt = aggOpts(), label = $("aggLabel").value;
+  $("linesRow").hidden = opt.mode !== "overlay";
+  state.agg = renderAggregate(M, id, label, state.labelText[label] || "", opt);
+  showCanvas($("aggCanvas"), state.agg);
+}
+["aggMap"].forEach(id => $(id).addEventListener("change", () => { setupLabels(); drawAggregate(); }));
+["aggLabel", "aggLines", "aggPlaces", "aggBorders"].forEach(id => $(id).addEventListener("change", drawAggregate));
+document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener("change", drawAggregate));
+["indSel", "indComments", "indPlaces", "indBorders"].forEach(id => $(id).addEventListener("change", drawIndividual));
+["mapCol", "idCol", "skipPreview", "onlyFinished"].forEach(id => $(id).addEventListener("change", () => TABLE && rebuild()));
+
+/* ---------- Downloads ---------- */
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const toBlob = c => new Promise(r => c.toBlob(r, "image/png"));
+$("aggDl").onclick = async () => {
+  if (!state.agg) return;
+  const label = $("aggLabel").value, mode = aggOpts().mode;
+  const slug = label === "*" ? "all" : label.replace(/[^a-z0-9]+/g, "_").slice(0, 30) || "label";
+  download(await toBlob(state.agg), `map_${mode}_${slug}.png`);
+  $("aggMsg").className = "msg ok"; $("aggMsg").textContent = "Image downloaded.";
+};
+$("zipBtn").onclick = async () => {
+  const btn = $("zipBtn"); btn.disabled = true; const msg = $("zipMsg"); msg.className = "msg";
+  try {
+    const opt = indOpts(), files = [], used = new Set();
+    for (let i = 0; i < PEOPLE.length; i++) {
+      msg.textContent = `Making image ${i + 1} of ${PEOPLE.length}…`;
+      await new Promise(r => setTimeout(r, 0));
+      const P = PEOPLE[i], c = renderPerson(P, MAPS[P.mapId], opt);
+      let name = `${String(P.k).padStart(3, "0")}_${P.id.replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 40)}.png`;
+      while (used.has(name)) name = "x" + name; used.add(name);
+      files.push({ name, data: new Uint8Array(await (await toBlob(c)).arrayBuffer()) });
+    }
+    download(makeZip(files), "map_task_participants.zip");
+    msg.className = "msg ok"; msg.textContent = `Done: ${files.length} images in the zip file.`;
+  } catch (e) { msg.className = "msg bad"; msg.textContent = "Something went wrong making the zip file: " + e.message; }
+  btn.disabled = false;
+};
+$("csvBtn").onclick = () => {
+  const q = v => { v = String(v == null ? "" : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const out = [["participant", "n", "map", "label", "comment", "shape", "draw_ms", "pointer", "wkt"].join(",")];
+  for (const P of PEOPLE) P.drawings.forEach((d, i) => {
+    const pts = d.closed ? [...d.pts, d.pts[0]] : d.pts, xy = pts.map(([x, y]) => `${x} ${y}`).join(", ");
+    out.push([P.id, i + 1, P.mapId, d.label, d.comment, d.closed ? "area" : "line", d.ms, d.pointer,
+      d.closed ? `POLYGON((${xy}))` : `LINESTRING(${xy})`].map(q).join(","));
+  });
+  download(new Blob(["﻿" + out.join("\r\n") + "\r\n"], { type: "text/csv" }), "map_task_drawings.csv");
+};
+
+/* ---------- Zip file (stored, no compression) ---------- */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  const d = new Date(), dt = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF,
+    tm = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, tm, true); lh.setUint16(12, dt, true); lh.setUint32(14, crc, true); lh.setUint32(18, size, true);
+    lh.setUint32(22, size, true); lh.setUint16(26, nm.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nm, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, tm, true); ch.setUint16(14, dt, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nm);
+    offset += 30 + nm.length + size;
+  }
+  const cdSize = central.reduce((a, c) => a + c.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+
+/* ---------- File input ---------- */
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { loadText(await f.text(), f.name); } catch (err) { fail("I could not read that file: " + err.message); }
+});
+$("exampleBtn").onclick = async () => {
+  try {
+    const r = await fetch(EXAMPLE_FILE); if (!r.ok) throw new Error("example file not found");
+    loadText(await r.text(), EXAMPLE_FILE);
+  } catch (err) { fail("Could not load the example: " + err.message); }
+};
+</script>
+</body>
+</html>

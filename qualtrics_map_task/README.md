@@ -10,6 +10,8 @@ Qualtrics survey by pasting one code snippet into one question.
 | `builder.html` | **Start here.** Students choose wording and options, copy the snippet, and follow the how-to steps. |
 | `map.html` | The map task itself. It runs inside an iframe in the survey. Open it directly for a practice run (add `?map=wm` for the West Midlands). |
 | `maps/uk.js`, `maps/wm.js` | One file per map: outline, bounds, city labels and how finely drawings are stored. `map.html` loads the one it is asked for. Keep this folder next to `map.html`. |
+| `results.html` | **Results viewer.** Upload the Qualtrics CSV and get one image per participant (zip), a combined overlay or density image, and a CSV of the drawings. Runs entirely in the browser. |
+| `example_export.csv` | Synthetic Qualtrics-style export (12 made-up participants, West Midlands) for trying the results viewer. Not real data. |
 | `decode_pd_map.R` | Turns the saved data into one row per drawing with an `sf` geometry (WGS84 lon/lat). |
 | `tools/make_region_map.py` | Builds a new regional map file (like `maps/wm.js`) from open boundary data. Only needed if you want another region. |
 
@@ -76,6 +78,23 @@ automatically if it would exceed the character budget (`max`, default 10 000).
 - Qualtrics' limits on stored text have changed before (community reports of truncation at about 15 KB, and of
   failures above about 1,000 characters in the newer survey-taking experience). Test with a real response.
 
+## Results viewer (`results.html`)
+
+Upload the CSV from Qualtrics (Data & Analysis, Export & Import, Export Data, CSV). The page finds the map column
+itself and:
+- skips survey previews, and lists responses where the map did not load, were empty or were unreadable;
+- names participants P001, P002… (safest if images will be shared) or by any column, such as `ResponseId`;
+- **All drawings together:** an *overlay* (every area see-through, darker where more people overlap) or a *density* map
+  (how many participants included each place in an area they drew; each participant counts once per place).
+  You can restrict either to one name, for example only "Brummie". Names are matched ignoring capitals and
+  punctuation, but spelling variants ("Brum", "Brummy") count separately, so code them yourself for serious analysis;
+- **One image per participant:** map, numbered drawings, names and (optionally) comments, downloaded as one zip of PNGs;
+- **Drawings as data:** a CSV with one row per drawing and the outline as WKT (longitude, latitude).
+
+The file is read in the browser and nothing is uploaded. Images may contain comments, so store them as your
+ethics approval requires. The density and overlay images use areas only, plus lines in the overlay if ticked.
+Images are 1000 px wide; change `IMG_WIDTH` at the top of the script for larger ones.
+
 ## Trial-run checklist (before real participants)
 
 - [ ] Ask your Qualtrics administrator that custom JavaScript and embedded pages are allowed on your account.
@@ -87,6 +106,7 @@ automatically if it would exceed the character budget (`max`, default 10 000).
 - [ ] Complete the **anonymous link** on a phone (iPhone Safari and Android Chrome). Drawing works, and the page still scrolls when you swipe outside the map.
 - [ ] In Data & Analysis, the question column holds text starting `{"v":"pdq`. Draw a very detailed shape and confirm the stored text is not cut off.
 - [ ] Export the CSV and run `decode_pd_map.R`. Plot the drawings and check they land where you drew them.
+- [ ] Upload that export to `results.html`: check participants, the combined image and the zip look right.
 - [ ] Delete test responses.
 - [ ] Ethics and data-protection sign-off is handled on the Qualtrics side. Drawings and comments are free text, so mention that in your information sheet.
 
@@ -97,5 +117,10 @@ for both maps, drawings landing at the right longitude and latitude on both maps
 message passing, saving, restoring after reload, undo, Next show/hide, `MAP_NOT_LOADED` fallback, wrong-question-type
 warning, data size under a stress scribble, and the layout at 390 px and 1100 px wide.
 
-**Not tested:** real Qualtrics (its page structure, the Add JavaScript panel, how it stores long text), touch screens
+The results viewer was tested in desktop Chrome with the synthetic example and a deliberately messy export (preview and
+unfinished rows, failed loads, an empty response, mixed maps, an unknown map, quotes, line breaks and emoji in comments):
+the zip opens and passes a CRC check, images decode, overlapping areas are darker in both styles, and the WKT parses.
+
+**Not tested:** a real Qualtrics export (the layout above follows Qualtrics' usual three header rows, but check yours),
+very large files (hundreds of participants), real Qualtrics (its page structure, the Add JavaScript panel, how it stores long text), touch screens
 and iOS Safari, and `decode_pd_map.R` (no R available where this was built).

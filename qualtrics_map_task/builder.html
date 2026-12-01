@@ -58,7 +58,7 @@
     Fill in the boxes below, copy the code, and paste it into one Qualtrics question. That is all.</p>
 
   <div class="card">
-    <h2>Step 1. Choose your map and wording</h2>
+    <h2>Step 1. Choose your wording</h2>
     <div class="grid" style="margin-top:6px">
       <div>
         <fieldset>
@@ -130,7 +130,9 @@
   <div class="card">
     <h2>Step 3. Getting your data out</h2>
     <p style="line-height:1.5;margin-top:0">Export your responses as CSV as usual. The map column holds each person's drawings in a compact code.
-      The R script <a href="decode_pd_map.R"><code>decode_pd_map.R</code></a> turns it into one row per drawing, with
+      To <b>see</b> the results, open the <a href="results.html"><b>results viewer</b></a> and upload your CSV. It makes one image per participant
+      (as a zip file) and a combined image of everyone's drawings, and your file never leaves your browser.
+      For your own analysis, the R script <a href="decode_pd_map.R"><code>decode_pd_map.R</code></a> turns it into one row per drawing, with
       the name, comment and a map shape (using the <code>sf</code> package) that you can plot or analyse.
       Coordinates are rounded to 0.01 degrees (about 1 km), and each drawing is simplified a little.</p>
   </div>
