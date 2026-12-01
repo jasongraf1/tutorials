@@ -13,6 +13,7 @@ Qualtrics survey by pasting one code snippet into one question.
 | `results.html` | **Results viewer.** Upload the Qualtrics CSV and get one image per participant (zip), a combined overlay or density image, and a CSV of the drawings. Runs entirely in the browser. |
 | `example_export.csv` | Synthetic Qualtrics-style export (12 made-up participants, West Midlands) for trying the results viewer. Not real data. |
 | `decode_pd_map.R` | Turns the saved data into one row per drawing with an `sf` geometry (WGS84 lon/lat). |
+| `tools/set_places.py` | Sets a map's city and town labels from the Simplemaps UK cities CSV (instructions in its header). |
 | `tools/make_region_map.py` | Builds a new regional map file (like `maps/wm.js`) from open boundary data. Only needed if you want another region. |
 
 Put the folder at `qualtrics_map_task/` in the `tutorials` repo. `map.html` expects `../cat-favicon.png`.
@@ -31,8 +32,11 @@ The builder's "Which map?" choice sets `map=`; for the West Midlands it also off
 influence where people draw, so consider switching them off for a more spontaneous task.
 
 **Sources.** UK outline: Natural Earth 1:50m countries. West Midlands: Natural Earth 1:10m admin-1 (county and
-borough level), clipped and simplified. Both are public domain. City and town positions are approximate
-(entered by hand). Check them against a trusted source before publication.
+borough level), clipped and simplified. Both are public domain. City and town positions come from the free Basic
+UK cities database from [Simplemaps](https://simplemaps.com/data/uk-cities), licensed CC BY 4.0, which requires
+attribution. The credit is written into each map file and shown under the map (when city names are on), on the
+builder and results pages, and on the results images. Dublin is not in the UK dataset, so its position was entered
+by hand (-6.2603, 53.3498). The CSV itself is not in the repo; download it from Simplemaps to re-run `tools/set_places.py`.
 
 **Adding a map.** The base map is loaded by the page and never saved in Qualtrics, so its size has no effect on
 the stored data. A bigger map file only means a slower page load. What goes into Qualtrics is the participant's

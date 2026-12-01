@@ -17,7 +17,9 @@ Example (this is how maps/wm.js was made):
       --out maps/wm.js
 
 Needs: pip install shapely
-Always check the result by eye (open map.html?map=<id>) and check that place coordinates are right.
+Always check the result by eye (open map.html?map=<id>).
+Then set the city/town labels from the Simplemaps CSV with tools/set_places.py (positions typed into --places are
+only a fallback; set_places.py replaces them).
 """
 import argparse, json, sys
 from shapely.geometry import shape, box, mapping

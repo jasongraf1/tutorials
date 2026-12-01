@@ -46,7 +46,6 @@
   <h1>Map task results viewer</h1>
   <p class="sub">Upload the CSV you exported from Qualtrics and see each participant's drawings, plus all drawings combined.
     Everything happens in your browser. Your file is not uploaded anywhere.</p>
-  <p class="sub">The map outlines come from Natural Earth (<a href="https://www.naturalearthdata.com">https://www.naturalearthdata.com</a>). The city coordinates are from simplemaps.com (<a href="https://simplemaps.com/data/uk-cities">https://simplemaps.com/data/uk-cities</a>). Make sure you cite both sources.</p>
 
   <div class="card">
     <h2>Step 1. Upload your Qualtrics export</h2>
@@ -122,6 +121,7 @@
     <div class="row"><button type="button" id="csvBtn">Download drawings (CSV)</button></div>
   </div>
 
+  <p class="hint">City and town locations: <a href="https://simplemaps.com/data/uk-cities">simplemaps.com</a> (CC BY 4.0). Base maps: Natural Earth (public domain).</p>
   <p class="note">Images can include participants' comments. Treat downloaded images and files as research data and store
     them as your ethics approval says.</p>
 </main>
@@ -326,7 +326,8 @@ function renderPerson(P, M, opt) {
     probe.font = `${22 * g}px ${FONT}`; const com = opt.comments && d.comment ? wrap(probe, d.comment, W - 2 * pad - 60 * g) : [];
     return { d, i, head, com, h: (head.length * 32 + com.length * 28 + 22) * g };
   });
-  const headerH = 86 * g, legendH = entries.reduce((a, e) => a + e.h, 0) + 40 * g;
+  const headerH = 86 * g, creditH = opt.places && M.m.placesCredit ? 30 * g : 0;
+  const legendH = entries.reduce((a, e) => a + e.h, 0) + 40 * g + creditH;
   const c = newCanvas(W, headerH + mapH + legendH), ctx = c.getContext("2d");
   ctx.fillStyle = "#f7f6f2"; ctx.fillRect(0, 0, W, c.height);
   ctx.fillStyle = "#1f2933"; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
@@ -359,6 +360,7 @@ function renderPerson(P, M, opt) {
     e.com.forEach((t, k) => ctx.fillText(t, pad + 52 * g, yy + 28 * g * (k + 1)));
     y += e.h;
   }
+  if (creditH) { ctx.fillStyle = "#8a96a3"; ctx.font = `${16 * g}px ${FONT}`; ctx.textAlign = "left"; ctx.fillText(M.m.placesCredit, pad, c.height - 14 * g); }
   return c;
 }
 
@@ -372,7 +374,7 @@ function selectedDrawings(P, label) {
   return P.drawings.filter(d => label === "*" || norm(d.label) === label);
 }
 function renderAggregate(M, mapId, label, labelText, opt) {
-  const W = IMG_WIDTH, f = W / 743, g = W / 1000, mapH = M.VB_H * f, headerH = 96 * g, footerH = (opt.mode === "density" ? 120 : 70) * g;
+  const W = IMG_WIDTH, f = W / 743, g = W / 1000, mapH = M.VB_H * f, headerH = 96 * g, footerH = ((opt.mode === "density" ? 120 : 70) + (opt.places && M.m.placesCredit ? 28 : 0)) * g;
   const people = PEOPLE.filter(P => P.mapId === mapId);
   let nPeople = 0, nAreas = 0, nLines = 0;
   const per = people.map(P => {
@@ -444,6 +446,9 @@ function renderAggregate(M, mapId, label, labelText, opt) {
     ctx.textAlign = "right"; ctx.fillText(String(Math.max(1, max)), kx + kw, ky + kh + 28 * g);
     ctx.textAlign = "left"; ctx.fillStyle = "#5b6672";
     ctx.fillText("Number of participants who included this place in an area they drew", kx, ky + kh + 58 * g);
+  }
+  if (opt.places && M.m.placesCredit) {
+    ctx.fillStyle = "#8a96a3"; ctx.font = `${16 * g}px ${FONT}`; ctx.textAlign = "left"; ctx.fillText(M.m.placesCredit, 32 * g, c.height - 14 * g);
   }
   return c;
 }

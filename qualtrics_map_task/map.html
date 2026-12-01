@@ -78,7 +78,7 @@
       </div>
     </div>
   </div>
-  <p class="tip">Tip: to scroll the page, swipe outside the map.</p>
+  <p class="tip">Tip: to scroll the page, swipe outside the map.<span id="credit"></span></p>
 
   <div class="bar">
     <button id="undoBtn" type="button">Undo last drawing</button>
@@ -204,6 +204,7 @@ function buildMap() {
   }
   gDrawn = el("g", {}, svg);
   gCurrent = el("g", {}, svg);
+  if (CONFIG.places && MAP.placesCredit) $("credit").textContent = " " + MAP.placesCredit + ".";
 }
 
 /* ---------- Freehand drawing (pointer events: mouse, touch, pen) ---------- */
