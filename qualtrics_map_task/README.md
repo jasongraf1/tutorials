@@ -1,0 +1,77 @@
+# Perceptual map task for Qualtrics
+
+Participants draw areas or lines on a map of the UK and Ireland and name each one. Students add it to a
+Qualtrics survey by pasting one code snippet into one question.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `builder.html` | **Start here.** Students choose wording and options, copy the snippet, and follow the how-to steps. |
+| `map.html` | The map task itself. It runs inside an iframe in the survey. Open it directly for a practice run. |
+| `decode_pd_map.R` | Turns the saved data into one row per drawing with an `sf` geometry (WGS84 lon/lat). |
+
+Put the folder at `qualtrics_map_task/` in the `tutorials` repo. `map.html` expects `../cat-favicon.png`.
+After GitHub Pages deploys, `builder.html` is at
+`https://jasongraf1.github.io/tutorials/qualtrics_map_task/builder.html`.
+When opened from the web it fills in the correct `map.html` address itself.
+
+## How it works
+
+1. The student's Text Entry (essay box) question gets the snippet. The snippet hides the text box, adds an iframe
+   pointing at `map.html`, and hides Qualtrics' Next button.
+2. Every time the participant saves, edits or deletes a drawing, `map.html` sends the full set of drawings to the
+   survey with `postMessage`. The snippet writes it into the hidden text box, so it is stored as an ordinary
+   response. There is no Embedded Data and no Survey Flow step.
+3. The Next button appears once the participant has at least `min` named drawings and no naming box open.
+4. If the participant presses Back, the survey sends the saved text back to the map, which redraws it.
+5. If the map has not loaded after 15 seconds, the box is set to `MAP_NOT_LOADED` and Next is shown, so nobody is stuck.
+
+**Settings** travel in the iframe address (`task`, `label`, `comment`, `min`, `places`, `req`, `max`).
+**Security:** the map only sends data to the origin named in `parent=` (the survey's own address). The survey only
+accepts messages from the iframe it created, from the map's origin.
+
+## Data format
+
+One JSON string per participant, for example:
+
+```
+{"v":"pdq 0.1","pl":1,"w":364,"h":548,"ms":3438,"n":1,
+ "d":[{"l":"Brummie","c":"comment","s":"a","ms":2100,"pt":"m","p":[-530,5394,12,-3,...]}]}
+```
+
+`v` app version, `pl` cities shown, `w`/`h` displayed map size in px, `ms` time on task, `n` number of drawings.
+Each drawing: `l` name, `c` comment, `s` shape (`a` area, `l` line), `ms` drawing time, `pt` pointer (m/t/p),
+`p` points as whole hundredths of a degree (first point absolute, then changes from point to point).
+Strokes are simplified (Douglas-Peucker) and rounded to 0.01° (about 1 km). The data is shrunk further
+automatically if it would exceed the character budget (`max`, default 10 000).
+
+## What simplified or limits
+
+- Freehand drawing is not keyboard-operable. Set the minimum to 0 for people who cannot draw, and consider
+  offering an alternative question.
+- No pinch-zoom or pan (kept out of version 1 for simplicity).
+- Qualtrics' limits on stored text have changed before (community reports of truncation at about 15 KB, and of
+  failures above about 1,000 characters in the newer survey-taking experience). Test with a real response.
+
+## Trial-run checklist (before real participants)
+
+- [ ] Ask your Qualtrics administrator that custom JavaScript and embedded pages are allowed on your account.
+- [ ] Paste the snippet into a Text Entry (essay) question. In Preview, the map appears and the text box is hidden.
+- [ ] Next is hidden until you save a drawing, hidden again while the naming box is open, and shown after saving.
+- [ ] Draw an area and a line. Check both get numbered badges and appear in "Your drawings".
+- [ ] Press Back then forward: your drawings are still there.
+- [ ] Complete the **anonymous link** on a phone (iPhone Safari and Android Chrome). Drawing works, and the page still scrolls when you swipe outside the map.
+- [ ] In Data & Analysis, the question column holds text starting `{"v":"pdq`. Draw a very detailed shape and confirm the stored text is not cut off.
+- [ ] Export the CSV and run `decode_pd_map.R`. Plot the drawings and check they land where you drew them.
+- [ ] Delete test responses.
+- [ ] Ethics and data-protection sign-off is handled on the Qualtrics side. Drawings and comments are free text, so mention that in your information sheet.
+
+## Tested here, and not
+
+Tested with a stand-in "Qualtrics" page on a different origin, in desktop Chrome with a mouse: snippet generation,
+message passing, saving, restoring after reload, undo, Next show/hide, `MAP_NOT_LOADED` fallback, wrong-question-type
+warning, data size under a stress scribble, and the layout at 390 px and 1100 px wide.
+
+**Not tested:** real Qualtrics (its page structure, the Add JavaScript panel, how it stores long text), touch screens
+and iOS Safari, and `decode_pd_map.R` (no R available where this was built).

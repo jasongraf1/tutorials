@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map task for Qualtrics: snippet builder</title>
+<link rel="icon" type="image/png" href="../cat-favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#f7f6f2; --ink:#1f2933; --muted:#5b6672; --card:#ffffff; --line:#e3e0d8; --accent:#6741d9; --bad:#a61e1e; --ok:#2b8a3e; }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;}
+  main{max-width:1000px;margin:0 auto;padding:24px 16px 20px}
+  h1{font-size:clamp(1.5rem,3vw,2.1rem);margin:0 0 6px}
+  h2{font-size:1.2rem;margin:0 0 8px}
+  .sub{margin:0 0 18px;color:var(--muted);font-size:clamp(.95rem,1.6vw,1.1rem);max-width:70ch;line-height:1.45}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+  @media (max-width:800px){.grid{grid-template-columns:1fr}}
+  .grid .card{margin-bottom:0}
+  label{display:block;font-weight:700;font-size:.95rem;margin:12px 0 4px}
+  label:first-of-type{margin-top:0}
+  .hint{font-weight:400;color:var(--muted);font-size:.85rem;display:block}
+  input[type=text],input[type=number],textarea{width:100%;font:inherit;font-size:1rem;padding:8px 10px;border:1px solid #b8b4a8;
+    border-radius:8px;background:#fff;color:var(--ink)}
+  textarea{resize:vertical}
+  input[type=number]{width:6rem}
+  .check{display:flex;align-items:flex-start;gap:8px;font-weight:400;margin-top:10px;cursor:pointer}
+  .check input{margin-top:4px;width:18px;height:18px;accent-color:var(--ink)}
+  details{margin-top:14px} summary{cursor:pointer;font-weight:700}
+  button,a.btn{font:inherit;font-weight:700;font-size:.95rem;border:1px solid #b8b4a8;background:var(--card);color:var(--ink);
+    padding:9px 16px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-block}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  pre#snippet{margin:0;background:#1f2933;color:#e9eef3;border-radius:10px;padding:12px;font-size:.78rem;line-height:1.45;
+    max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+  .ok{color:var(--ok);font-weight:700;min-height:1.3em}
+  ol.steps{padding-left:0;list-style:none;counter-reset:s;margin:0}
+  ol.steps > li{counter-increment:s;position:relative;padding:0 0 14px 42px;line-height:1.5}
+  ol.steps > li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;
+    background:var(--ink);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+  code{background:#efece4;border-radius:5px;padding:1px 5px;font-size:.9em}
+  .trouble dt{font-weight:700;margin-top:10px} .trouble dd{margin:2px 0 0;line-height:1.5}
+  .note{background:#efeafd;border:1px solid #b9a9ef;border-radius:10px;padding:10px 12px;line-height:1.5;font-size:.95rem}
+  footer{text-align:center;padding:20px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Map drawing task for Qualtrics</h1>
+  <p class="sub">Participants draw on a map of the UK and Ireland, showing where they think people speak differently, and name each area.
+    Fill in the boxes below, copy the code, and paste it into one Qualtrics question. That is all.</p>
+
+  <div class="card">
+    <h2>Step 1. Choose your wording</h2>
+    <div class="grid" style="margin-top:6px">
+      <div>
+        <label for="task">Instruction shown above the map</label>
+        <textarea id="task" rows="4"></textarea>
+
+        <label for="label">Question after each drawing <span class="hint">Participants type a short name for the area.</span></label>
+        <input type="text" id="label">
+
+        <label for="comment">Second question (optional) <span class="hint">Leave blank to remove the comment box.</span></label>
+        <input type="text" id="comment">
+
+        <label for="min">Drawings needed before they can continue
+          <span class="hint">Use 0 if drawing should be optional, for example for people who cannot draw.</span></label>
+        <input type="number" id="min" min="0" max="20" value="1">
+
+        <label class="check"><input type="checkbox" id="places" checked> Show city names (London, Glasgow, etc.) to help people find their way around</label>
+        <label class="check"><input type="checkbox" id="req" checked> Every drawing must be given a name</label>
+
+        <details>
+          <summary>Advanced settings (you can ignore these)</summary>
+          <label for="max">Most characters to save <span class="hint">Qualtrics may cut off very long answers. 10000 is a safe default.</span></label>
+          <input type="number" id="max" min="2000" max="20000" step="500" value="10000">
+          <label for="mapurl">Address of the map page <span class="hint">Only change this if you host your own copy.</span></label>
+          <input type="text" id="mapurl">
+        </details>
+      </div>
+      <div>
+        <h2 style="margin-top:0">Your code</h2>
+        <pre id="snippet" tabindex="0" aria-label="Generated Qualtrics code"></pre>
+        <div class="row">
+          <button class="primary" id="copyBtn" type="button">Copy code</button>
+          <a class="btn" id="tryLink" href="#" target="_blank" rel="noopener">Try the map (practice)</a>
+        </div>
+        <p class="ok" id="copyMsg" role="status"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Step 2. Add it to your survey</h2>
+    <ol class="steps">
+      <li><b>Add a Text Entry question.</b> In your survey, create a new question and choose <b>Text Entry</b>.
+        In the options on the left, choose the <b>Essay text box</b> (a multi-line box). You can write a short
+        introduction in the question text if you like; the map appears underneath it.
+        Give the question a short name, such as <code>MapTask</code>. This name becomes the column name in your data.</li>
+      <li><b>Open the JavaScript box.</b> Click the question, then look in the left-hand panel for <b>Add JavaScript</b>
+        (it may be under a menu such as <b>Question behavior</b> or a <b>⋯</b> button).</li>
+      <li><b>Paste.</b> Delete everything already in the box, paste the code from Step 1, and press <b>Save</b>.</li>
+      <li><b>Preview.</b> Press <b>Preview</b>. The map should appear and the text box should disappear.
+        Draw a line around an area, name it and press <b>Save</b>. The <b>Next</b> button appears once you have enough drawings.</li>
+      <li><b>Do a real test.</b> Preview answers are not recorded, so open your survey's <b>anonymous link</b> on your phone
+        and complete it once. In <b>Data &amp; Analysis</b> you should see text starting <code>{"v":"pdq</code> in the
+        <code>MapTask</code> column. Delete your test responses before you start collecting data.</li>
+    </ol>
+    <p class="note"><b>Consent, participant ID and background questions:</b> ask these with ordinary Qualtrics questions, before the map.
+      The map itself collects no names or other personal details.</p>
+  </div>
+
+  <div class="card">
+    <h2>Step 3. Getting your data out</h2>
+    <p style="line-height:1.5;margin-top:0">Export your responses as CSV as usual. The map column holds each person's drawings in a compact code.
+      The R script <a href="decode_pd_map.R"><code>decode_pd_map.R</code></a> turns it into one row per drawing, with
+      the name, comment and a map shape (using the <code>sf</code> package) that you can plot or analyse.
+      Coordinates are rounded to 0.01 degrees (about 1 km), and each drawing is simplified a little.</p>
+  </div>
+
+  <div class="card trouble">
+    <h2>If something goes wrong</h2>
+    <dl style="margin:0">
+      <dt>I see a red message instead of the map</dt>
+      <dd>The question must be a <b>Text Entry</b> question with the <b>Essay</b> (multi-line) box.</dd>
+      <dt>The map does not appear, and after 15 seconds the Next button shows</dt>
+      <dd>Your Qualtrics account may block custom JavaScript or outside web pages. Ask your Qualtrics administrator
+        (your university's survey team) whether JavaScript questions and embedded pages are allowed. The data box will say
+        <code>MAP_NOT_LOADED</code> for these people, so you can see it happened.</dd>
+      <dt>The Next button never appears</dt>
+      <dd>The person has not made enough drawings, or still has a naming box open. Check the minimum in Step 1.</dd>
+      <dt>The map says "too detailed to save"</dt>
+      <dd>That person drew a very large number of wiggly lines. They can delete one and redraw it. If it happens often,
+        raise the character limit under Advanced settings, then run a test to check that Qualtrics keeps the whole answer.</dd>
+      <dt>The data looks cut off</dt>
+      <dd>Qualtrics has changed its limits on stored text in the past. Lower the character limit and test again.</dd>
+      <dt>People cannot scroll on a phone</dt>
+      <dd>The map captures touch so that drawing works. Swiping on the page <i>outside</i> the map scrolls as normal.</dd>
+    </dl>
+  </div>
+</main>
+<footer>&copy; 2026 Jason Grafmiller. Made with help of Claude</footer>
+
+<script>
+/* ================== DEFAULTS – edit this part ================== */
+const DEFAULTS = {
+  task:    "Draw a line around each area where you think people speak differently. " +
+           "After each line, give the area a name. Draw as many or as few as you like.",
+  label:   "What would you call the way people speak here?",
+  comment: "Anything else? (e.g. what it sounds like, what you think of it)",
+  min: 1, places: true, req: true, max: 10000,
+  // Where map.html lives on the web. When this page is opened from GitHub Pages this is filled in automatically.
+  mapUrl: "https://jasongraf1.github.io/tutorials/qualtrics_map_task/map.html"
+};
+/* =============================================================== */
+
+const $ = id => document.getElementById(id);
+const here = /^https?:/.test(location.protocol) ? new URL("map.html", location.href).href : DEFAULTS.mapUrl;
+$("task").value = DEFAULTS.task; $("label").value = DEFAULTS.label; $("comment").value = DEFAULTS.comment;
+$("min").value = DEFAULTS.min; $("places").checked = DEFAULTS.places; $("req").checked = DEFAULTS.req;
+$("max").value = DEFAULTS.max; $("mapurl").value = here;
+
+function settings() {
+  const num = (id, lo, hi, dflt) => { const v = parseInt($(id).value, 10); return isNaN(v) ? dflt : Math.min(hi, Math.max(lo, v)); };
+  return {
+    mapUrl: $("mapurl").value.trim() || DEFAULTS.mapUrl,
+    opts: {
+      task: $("task").value.trim(), label: $("label").value.trim(), comment: $("comment").value.trim(),
+      min: num("min", 0, 20, 1), places: $("places").checked ? 1 : 0, req: $("req").checked ? 1 : 0,
+      max: num("max", 2000, 20000, 10000)
+    }
+  };
+}
+
+/* The code students paste into Qualtrics. */
+function makeSnippet(s) {
+  const opts = JSON.stringify(s.opts, null, 4).replace(/\n/g, "\n  ");
+  return `/* Perceptual map task. Paste this into the JavaScript box of a Text Entry (essay box) question. */
+Qualtrics.SurveyEngine.addOnload(function () {
+  var q = this;
+
+  /* ---- Settings (made by the snippet builder) ---- */
+  var MAP_URL = ${JSON.stringify(s.mapUrl)};
+  var OPTIONS = ${opts};
+  var WAIT_SECONDS = 15;   // how long to wait for the map before letting people continue
+  /* ---- End of settings ---- */
+
+  var container = q.getQuestionContainer();
+  var box = container.querySelector("textarea, input[type='text']");
+  if (!box) {
+    var warn = document.createElement("p");
+    warn.style.cssText = "color:#a61e1e;font-weight:bold";
+    warn.textContent = "Set-up problem: this must be a Text Entry question with the Essay (multi-line) box.";
+    container.insertBefore(warn, container.firstChild);
+    return;
+  }
+
+  var origin = new URL(MAP_URL).origin;
+  var params = new URLSearchParams();
+  Object.keys(OPTIONS).forEach(function (k) { params.set(k, OPTIONS[k]); });
+  params.set("parent", window.location.origin);
+
+  var frame = document.createElement("iframe");
+  frame.src = MAP_URL + "?" + params.toString();
+  frame.title = "Map drawing task";
+  frame.style.cssText = "display:block;width:100%;height:760px;border:0;";
+  var textEl = container.querySelector(".QuestionText");
+  if (textEl && textEl.parentNode) { textEl.parentNode.insertBefore(frame, textEl.nextSibling); }
+  else { container.insertBefore(frame, container.firstChild); }
+  (box.closest(".QuestionBody") || box).style.display = "none";
+
+  function setBox(value) {
+    var proto = box.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, "value").set.call(box, value);
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  var loaded = false;
+  q.hideNextButton();
+
+  window.addEventListener("message", function (e) {
+    if (e.origin !== origin || e.source !== frame.contentWindow) return;
+    var m = e.data;
+    if (!m || m.source !== "pdmap") return;
+    if (m.type === "hello") {
+      loaded = true;
+      frame.contentWindow.postMessage({ source: "pdmap-parent", type: "restore", data: box.value }, origin);
+    } else if (m.type === "height") {
+      frame.style.height = Math.ceil(m.h) + "px";
+    } else if (m.type === "update") {
+      setBox(m.data);
+      if (m.ready) { q.showNextButton(); } else { q.hideNextButton(); }
+    }
+  });
+
+  setTimeout(function () {
+    if (!loaded) { setBox("MAP_NOT_LOADED"); q.showNextButton(); }
+  }, WAIT_SECONDS * 1000);
+});
+`;
+}
+
+function refresh() {
+  const s = settings();
+  $("snippet").textContent = makeSnippet(s);
+  const q = new URLSearchParams(); Object.keys(s.opts).forEach(k => q.set(k, s.opts[k]));
+  $("tryLink").href = s.mapUrl + "?" + q.toString();
+  $("copyMsg").textContent = "";
+}
+document.querySelectorAll("input,textarea").forEach(e => e.addEventListener("input", refresh));
+$("copyBtn").onclick = async () => {
+  const text = $("snippet").textContent;
+  try { await navigator.clipboard.writeText(text); $("copyMsg").textContent = "Copied. Now paste it into Qualtrics (Step 2)."; }
+  catch (err) {
+    const r = document.createRange(); r.selectNodeContents($("snippet")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    $("copyMsg").textContent = "Selected. Press Ctrl+C (or Cmd+C) to copy.";
+  }
+};
+refresh();
+</script>
+</body>
+</html>
