@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recording task: help</title>
+<link rel="icon" type="image/x-icon" href="cat-favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1f2933; --muted:#5b6672; --bg:#f7f6f2; --card:#ffffff; --line:#e3e0d8; --field:#b8b4a8; --accent:#6741d9; --tint:#f1eefc; --ok:#2e7d32; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font-family:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 24px; }
+  h1 { font-size:clamp(1.5rem,3vw,2.1rem); margin:0 0 6px; }
+  h2 { font-size:1.25rem; margin:0 0 10px; }
+  h3 { font-size:1.05rem; margin:18px 0 6px; }
+  .sub { margin:0 0 20px; color:var(--muted); max-width:65ch; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 22px; margin:0 0 16px; }
+  p { margin:8px 0; }
+  a { color:var(--accent); }
+  code, pre { font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; font-size:.92em; }
+  code { background:var(--tint); padding:1px 5px; border-radius:5px; overflow-wrap:anywhere; }
+  pre { background:var(--tint); padding:12px 14px; border-radius:8px; overflow-x:auto; margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:.95rem; }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { font-size:.85rem; color:var(--muted); }
+  td:first-child { white-space:nowrap; }
+  ul { padding-left:1.2em; margin:8px 0; }
+  li { margin:4px 0; }
+  .note { background:var(--tint); border-radius:8px; padding:10px 12px; margin:12px 0; font-size:.95rem; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  /* Link builder */
+  label { display:block; font-weight:700; margin:12px 0 4px; }
+  select, input[type=number] { width:100%; font:inherit; font-size:1rem; padding:9px 12px; border:1px solid var(--field); border-radius:8px; background:#fff; color:var(--ink); }
+  button { font:inherit; padding:10px 16px; border-radius:10px; border:1px solid var(--field); background:#fff; color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  .out { margin-top:14px; }
+  #linkOut { display:block; padding:10px 12px; background:var(--tint); border-radius:8px; overflow-wrap:anywhere; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+  #copyMsg { color:var(--ok); font-weight:700; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  footer { text-align:center; padding:20px; color:var(--muted); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Recording task: help</h1>
+  <p class="sub">How to make links that open the <a href="recording_app.html">recording task</a> with your settings already chosen, and how to write a text for people to read.</p>
+
+  <!-- ============ 1. URL LINKS ============ -->
+  <section class="card" id="links">
+    <h2>1. Making links with settings built in</h2>
+    <p>You can add settings to the end of the recording page's web address. Participants then open your link and don't have to choose anything. Start the settings with <code>?</code> and join more than one with <code>&amp;</code>.</p>
+
+    <table>
+      <thead><tr><th>Setting</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>list=</code></td><td>Which built-in text is selected: <code>wells</code> (Wells word list), <code>accent</code> (Speech Accent Archive paragraph) or <code>northwind</code> (The North Wind and the Sun). Participants can still change it in the dropdown. If you leave it out, the first text (Wells) is used.</td></tr>
+        <tr><td><code>reps=</code></td><td>How many times the text is read, from 1 to 20. Each reading is saved as a separate file. Default: 1.</td></tr>
+        <tr><td><code>show=</code></td><td><code>all</code> shows the whole text at once (default). <code>one</code> shows one item at a time (one word or phrase, or one line of a passage) in a single recording.</td></tr>
+        <tr><td><code>auto=</code></td><td>Only with <code>show=one</code>. The number of seconds before the next item appears by itself, for example <code>2.5</code>. Leave it out, or use <code>0</code>, and the participant presses Next themselves.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Examples</h3>
+    <p>Wells list, read three times:</p>
+    <pre>recording_app.html?list=wells&amp;reps=3</pre>
+    <p>North Wind passage, read twice:</p>
+    <pre>recording_app.html?list=northwind&amp;reps=2</pre>
+    <p>Wells list, one word at a time, changing every 2.5 seconds:</p>
+    <pre>recording_app.html?list=wells&amp;show=one&amp;auto=2.5</pre>
+
+    <div class="note">In a real link, put the full address of the page first (for example <code>https://jasongraf1.github.io/tutorials/recording_app.html?reps=3</code>). Don't put spaces in the link.</div>
+    <p>If a setting is missing or has a mistake in it (for example <code>list=banana</code>), the page ignores it and uses its default.</p>
+
+    <h3>Link builder</h3>
+    <p>Choose your settings and copy the link.</p>
+    <div class="cols">
+      <div>
+        <label for="bList">Text</label>
+        <select id="bList"></select>
+      </div>
+      <div>
+        <label for="bReps">Number of readings (1–20)</label>
+        <input id="bReps" type="number" min="1" max="20" value="1" inputmode="numeric">
+      </div>
+      <div>
+        <label for="bShow">Show</label>
+        <select id="bShow">
+          <option value="all">Whole text at once</option>
+          <option value="one">One item at a time</option>
+        </select>
+      </div>
+      <div>
+        <label for="bAuto">Seconds per item (0 = participant presses Next)</label>
+        <input id="bAuto" type="number" min="0" max="60" step="0.5" value="0" inputmode="decimal">
+      </div>
+    </div>
+    <div class="out">
+      <code id="linkOut"></code>
+      <div class="row">
+        <button id="copyBtn" class="primary" type="button">Copy link</button>
+        <a id="testLink" href="recording_app.html" target="_blank" rel="noopener">Open it to try</a>
+        <span id="copyMsg" aria-live="polite"></span>
+      </div>
+    </div>
+    <p class="note">The text names in the builder are listed in this page's script. If you add a new built-in text to the recording page, add its name here too.</p>
+  </section>
+
+  <!-- ============ 2. CUSTOM TEXT ============ -->
+  <section class="card" id="custom">
+    <h2>2. Writing your own text to read</h2>
+    <p>On the start screen, choose <b>My own text</b> in the dropdown. Then type or paste your text, or open a <code>.txt</code> file. Choose how to show it: as a <b>list</b> or as a <b>passage</b>.</p>
+
+    <div class="cols">
+      <div>
+        <h3>A list (words or short phrases)</h3>
+        <p>Put <b>one item per line</b>:</p>
+        <pre>cat
+bath
+a cup of tea
+thought</pre>
+        <ul>
+          <li>Or put everything on a single line, separated by commas or tabs: <code>cat, bath, thought</code>.</li>
+          <li>Blank lines and extra spaces are ignored.</li>
+          <li>Items are shown in a grid, numbered on screen. Participants are told not to read the numbers. If any item is longer than about 14 characters, the list switches to one item per row.</li>
+          <li>With "one at a time", each item gets its own screen.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>A passage (running text)</h3>
+        <p>Write or paste normal text:</p>
+        <pre>Please call Stella. Ask her to bring these things with her from the store.</pre>
+        <ul>
+          <li>The line breaks you type are kept on screen, so you can set out a poem or a dialogue.</li>
+          <li>If you use "one at a time", each <b>line</b> becomes one screen. Put each sentence (or each chunk you want shown together) on its own line.</li>
+          <li>A paragraph that has been wrapped by hand, with a line break in the middle of a sentence, will show that break. Remove it before you paste.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>File and size rules</h3>
+    <ul>
+      <li><b>Plain text only</b>, saved as <b>UTF-8</b>. In Notepad or Word, use <i>Save as</i> and choose <i>Plain text</i> or <i>UTF-8</i>. If the file isn't UTF-8, the page says so and asks you to re-save it.</li>
+      <li><b>Maximum 10,000 characters.</b> A longer text is rejected.</li>
+      <li>Other scripts work (for example Arabic or Chinese), and right-to-left text is shown the right way round.</li>
+      <li>Nothing you type or open is sent anywhere until the recording is finished and handed in.</li>
+    </ul>
+
+    <h3>The short name</h3>
+    <p>The <b>Short name</b> box is used at the start of the file names, so you can tell recordings apart, for example <code>rainbow_2301234_rep1.wav</code>. Use letters, numbers, hyphens and underscores. Any other characters (including spaces) are dropped. If you leave it empty, the name <code>custom</code> is used.</p>
+
+    <div class="note">Your own text is only for that one session. To make a text appear in the dropdown for everyone, ask the person who looks after the page to add it as a built-in text.</div>
+  </section>
+</main>
+<footer>&copy; 2026 Jason Grafmiller. Made with help of Claude Opus 5.5</footer>
+<script>
+/* Keep in step with CONFIG.texts in recording_app.html (name = the value used after list=). */
+const TEXTS = [
+  { name: "wells",     label: "Wells lexical sets (word list)" },
+  { name: "accent",    label: "Speech Accent Archive paragraph" },
+  { name: "northwind", label: "The North Wind and the Sun" }
+];
+const $ = id => document.getElementById(id);
+for (const t of TEXTS) { const o = document.createElement("option"); o.value = t.name; o.textContent = `${t.label}  (${t.name})`; $("bList").appendChild(o); }
+
+function build() {
+  const base = new URL("recording_app.html", location.href);
+  const reps = Math.round(Math.min(20, Math.max(1, parseFloat($("bReps").value) || 1)));
+  const auto = Math.min(60, Math.max(0, parseFloat($("bAuto").value) || 0));
+  const q = [];
+  if ($("bList").value !== TEXTS[0].name) q.push("list=" + $("bList").value);
+  if (reps > 1) q.push("reps=" + reps);
+  if ($("bShow").value === "one") { q.push("show=one"); if (auto > 0) q.push("auto=" + auto); }
+  $("bAuto").disabled = $("bShow").value !== "one";
+  const url = base.href.split("?")[0].split("#")[0] + (q.length ? "?" + q.join("&") : "");
+  $("linkOut").textContent = url;
+  $("testLink").href = url;
+  $("copyMsg").textContent = "";
+  return url;
+}
+["bList", "bReps", "bShow", "bAuto"].forEach(id => { $(id).addEventListener("input", build); $(id).addEventListener("change", build); });
+$("copyBtn").addEventListener("click", async () => {
+  const url = build();
+  try { await navigator.clipboard.writeText(url); $("copyMsg").textContent = "Copied ✓"; }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($("linkOut"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    $("copyMsg").textContent = "Press Ctrl+C (or ⌘C) to copy";
+  }
+});
+build();
+</script>
+</body>
+</html>
