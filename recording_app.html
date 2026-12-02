@@ -5,61 +5,64 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Word list recorder</title>
 <link rel="icon" type="image/x-icon" href="cat-favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
-  :root { --fg:#1d232b; --muted:#5f6b7a; --bg:#f6f7f9; --card:#fff; --accent:#2457c5; --rec:#c62828; --ok:#2e7d32; --warn:#b26a00; }
+  :root { --ink:#1f2933; --muted:#5b6672; --bg:#f7f6f2; --card:#ffffff; --line:#e3e0d8; --field:#b8b4a8; --accent:#6741d9; --tint:#f1eefc; --rec:#c62828; --ok:#2e7d32; --warn:#b26a00; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--fg); background:var(--bg); }
-  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
-  .card { background:var(--card); border-radius:14px; padding:24px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  [hidden] { display:none !important; }
+  body { margin:0; font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:24px; }
   h1 { font-size:1.4rem; margin:0 0 12px; }
   p { line-height:1.5; }
-  label { display:block; font-weight:600; margin:16px 0 6px; }
-  input[type=text] { width:100%; font-size:1.05rem; padding:10px 12px; border:1px solid #c9cfd8; border-radius:8px; }
-  .consent { display:flex; gap:10px; align-items:flex-start; font-weight:400; background:#f1f4fa; padding:12px; border-radius:8px; }
+  label { display:block; font-weight:700; margin:16px 0 6px; }
+  input[type=text], select { width:100%; font:inherit; font-size:1.05rem; padding:10px 12px; border:1px solid var(--field); border-radius:8px; background:#fff; color:var(--ink); }
+  .consent { display:flex; gap:10px; align-items:flex-start; font-weight:400; background:var(--tint); padding:12px; border-radius:8px; }
   .consent input { margin-top:4px; transform:scale(1.2); }
-  button { font:inherit; font-size:1rem; padding:12px 18px; border-radius:10px; border:1px solid #c9cfd8; background:#fff; cursor:pointer; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button { font:inherit; font-size:1rem; padding:12px 18px; border-radius:10px; border:1px solid var(--field); background:#fff; color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
   button:disabled { opacity:.45; cursor:not-allowed; }
   .row { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:16px; }
   .progress { color:var(--muted); text-align:center; font-size:.95rem; }
-  .instr { font-size:.95rem; background:#f1f4fa; padding:10px 12px; border-radius:8px; margin:12px 0; }
+  .instr { font-size:.95rem; background:var(--tint); padding:10px 12px; border-radius:8px; margin:12px 0; }
   ol.words { list-style:none; padding:0; margin:16px 0 8px; display:grid; grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:6px 10px; counter-reset:w; }
-  ol.words li { counter-increment:w; font-size:clamp(1rem, 4.2vw, 1.25rem); font-weight:700; letter-spacing:.02em; padding:6px 4px; border-bottom:1px solid #eceff3; }
+  ol.words li { counter-increment:w; font-size:clamp(1rem, 4.2vw, 1.25rem); font-weight:700; letter-spacing:.02em; padding:6px 4px; border-bottom:1px solid var(--line); }
   ol.words li::before { content:counter(w); font-size:.7rem; font-weight:400; color:var(--muted); margin-right:6px; vertical-align:middle; }
-  .meter { height:10px; background:#e3e7ee; border-radius:5px; overflow:hidden; margin:18px 0 4px; }
+  .meter { height:10px; background:var(--line); border-radius:5px; overflow:hidden; margin:18px 0 4px; }
   .meter div { height:100%; width:0; background:var(--ok); transition: width .05s linear; }
   #recBtn { width:100px; height:100px; border-radius:50%; font-weight:700; font-size:1.1rem; background:var(--rec); border-color:var(--rec); color:#fff; }
   #recBtn.recording { animation: pulse 1s infinite; }
   @keyframes pulse { 50% { box-shadow:0 0 0 12px rgba(198,40,40,.18); } }
+  @media (prefers-reduced-motion: reduce) { #recBtn.recording { animation:none; box-shadow:0 0 0 6px rgba(198,40,40,.25); } .meter div { transition:none; } }
   .status { text-align:center; min-height:1.5em; margin-top:10px; color:var(--muted); }
-  .status.warn { color:var(--warn); font-weight:600; }
-  .status.err { color:var(--rec); font-weight:600; }
+  .status.warn { color:var(--warn); font-weight:700; }
+  .status.err { color:var(--rec); font-weight:700; }
   ul.files { list-style:none; padding:0; margin:16px 0; font-size:.92rem; }
-  ul.files li { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid #eceff3; }
+  ul.files li { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); }
   .ok { color:var(--ok); } .bad { color:var(--rec); } .pending { color:var(--muted); }
   .hint { font-size:.85rem; color:var(--muted); text-align:center; }
-  /* Custom text panel + display */
-  details.custom { margin:16px 0 0; border:1px solid #dfe3ea; border-radius:8px; padding:0 12px; }
-  details.custom summary { cursor:pointer; font-weight:600; padding:12px 0; }
-  details.custom[open] { padding-bottom:12px; }
-  details.custom label { margin-top:12px; }
-  details.custom label.inline { display:flex; gap:8px; align-items:center; font-weight:400; margin:6px 0; }
-  fieldset.mode { border:0; padding:0; margin:0; }
-  fieldset.mode legend { font-weight:600; padding:0; margin-bottom:4px; }
-  textarea { width:100%; min-height:140px; font:inherit; font-size:1rem; padding:10px 12px; border:1px solid #c9cfd8; border-radius:8px; resize:vertical; }
+  /* Text choice + custom text panel */
+  .custom { margin:16px 0 0; border:1px solid var(--line); border-radius:8px; padding:0 12px 12px; }
+  .custom label { margin-top:12px; }
+  .custom label.inline { display:flex; gap:8px; align-items:center; font-weight:400; margin:6px 0; }
+  fieldset.mode { border:0; padding:0; margin:12px 0 0; }
+  fieldset.mode legend { font-weight:700; padding:0; margin-bottom:4px; }
+  textarea { width:100%; min-height:140px; font:inherit; font-size:1rem; padding:10px 12px; border:1px solid var(--field); border-radius:8px; resize:vertical; }
   input[type=file] { font:inherit; font-size:.95rem; max-width:100%; }
   .small { font-size:.88rem; color:var(--muted); margin:6px 0 0; }
   :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   ol.words.long { grid-template-columns:1fr; }
-  ol.words.long li { font-weight:600; }
+  ol.words.long li { font-weight:700; }
   .single { margin:16px 0 8px; text-align:center; }
   .single-count { color:var(--muted); font-size:.95rem; min-height:1.4em; }
   .single-item { min-height:4.5em; display:flex; align-items:center; justify-content:center; padding:12px 8px; margin:8px 0;
-                 border:2px solid #e3e7ee; border-radius:12px; font-size:clamp(1.6rem, 8vw, 2.6rem); font-weight:700; line-height:1.3; overflow-wrap:anywhere; }
-  .single-item.long { font-size:clamp(1.15rem, 5vw, 1.6rem); font-weight:600; }
+                 border:2px solid var(--line); border-radius:12px; font-size:clamp(1.6rem, 8vw, 2.6rem); font-weight:700; line-height:1.3; overflow-wrap:anywhere; }
+  .single-item.long { font-size:clamp(1.15rem, 5vw, 1.6rem); font-weight:700; }
   .single-item.waiting { font-size:1rem; font-weight:400; color:var(--muted); }
   button.big { min-width:180px; min-height:56px; font-size:1.15rem; }
   .passage { white-space:pre-wrap; font-size:clamp(1.05rem, 4.2vw, 1.25rem); line-height:1.75; margin:16px 0 8px; padding:4px 2px; overflow-wrap:anywhere; }
+  footer { text-align:center; padding:20px; color:var(--muted); font-size:.85rem; }
 </style>
 </head>
 <body>
@@ -71,9 +74,9 @@
     <p id="intro"></p>
     <label for="pid" id="idLabel">Student ID</label>
     <input id="pid" type="text" autocomplete="off" placeholder="e.g. 2301234 or J.Smith">
-    <details class="custom" id="customPanel" hidden>
-      <summary>Use your own text (optional)</summary>
-      <p class="small">Leave this empty to use the standard list.</p>
+    <label for="textChoice">What would you like to read?</label>
+    <select id="textChoice"></select>
+    <div class="custom" id="customPanel" hidden>
       <fieldset class="mode">
         <legend>Show it as</legend>
         <label class="inline"><input type="radio" name="mode" value="list" checked> A list (one word or phrase per line)</label>
@@ -87,10 +90,10 @@
       <input id="customName" type="text" autocomplete="off" placeholder="e.g. rainbow">
       <p class="small" id="customInfo" aria-live="polite"></p>
       <div class="row"><button id="customClear" type="button">Clear</button></div>
-    </details>
+    </div>
     <label class="consent"><input id="consent" type="checkbox"> <span id="consentText"></span></label>
     <div class="row"><button id="startBtn" class="primary" disabled>Start</button></div>
-    <div id="startStatus" class="status"></div>
+    <div id="startStatus" class="status" aria-live="polite"></div>
   </section>
 
   <!-- Recording screen -->
@@ -125,9 +128,15 @@
       <button id="zipBtn">Download all (zip)</button>
       <a id="reqLink" hidden target="_blank" rel="noopener"><button class="primary">Open upload folder</button></a>
     </div>
+    <div id="shareBox" hidden>
+      <div class="row"><button id="shareBtn">Share by email…</button></div>
+      <p class="small" id="shareAck" style="text-align:center"></p>
+      <div class="status" id="shareStatus" aria-live="polite"></div>
+    </div>
   </section>
 
 </main>
+<footer>&copy; 2026 Jason Grafmiller. Made with help of Claude Opus 5.5</footer>
 <script>
 /* ================== CONFIGURATION – edit this part ================== */
 const CONFIG = {
@@ -162,28 +171,53 @@ const CONFIG = {
   oneAtATimeInstructions: "Press Record. One item will appear at a time. Read it aloud, then press Next (or the space bar) for the next one. After the last item, press Next once more to finish the recording.",
   autoAdvanceInstructions: "Press Record. One item will appear at a time and change by itself every {secs} seconds. Read each one aloud as it appears. The recording stops after the last item.",
 
-  // ---- Custom text ("Use your own text" panel on the start screen) ----
-  allowCustomText: true,   // false = hide the panel; participants only see the lists below
+  // ---- Texts to choose from (the dropdown on the start screen) ----
+  // The first one is the default. You can also pre-select one in the page URL with ?list=name (e.g. ?list=northwind).
+  // Each entry has:
+  //   name   – short label used in file names (letters, numbers, - and _ only)
+  //   label  – what participants see in the dropdown
+  //   type   – "list" (one item per line, shown as a grid) or "passage" (running text)
+  //   words  – the items, for a short list typed straight in here
+  //   file   – OR the name of a plain-text (UTF-8) file inside the texts folder below
+  //   joinLines – optional; true = turn line breaks in the file into spaces (for a paragraph that was wrapped by hand)
+  //
+  // TO ADD A NEW TEXT: save it as a .txt file (UTF-8) in the "texts" folder, then add one line below.
+  textsFolder: "texts/",
+  texts: [
+    { name: "wells", label: "Wells lexical sets (word list)", type: "list",
+      words: ["KIT", "DRESS", "TRAP", "LOT", "STRUT", "FOOT", "BATH", "CLOTH", "NURSE", "FLEECE", "FACE", "PALM", "THOUGHT", "GOAT", "GOOSE", "PRICE", "CHOICE", "MOUTH", "NEAR", "SQUARE", "START", "NORTH", "FORCE", "CURE", "HAPPY", "LETTER", "COMMA"] },
+    { name: "accent", label: "Speech Accent Archive paragraph", type: "passage", file: "speech_accent_archive.txt" },
+    { name: "northwind", label: "The North Wind and the Sun", type: "passage", file: "north_wind_and_sun.txt", joinLines: true },
+  ],
+
+  // ---- Custom text (the "My own text" option in the dropdown) ----
+  allowCustomText: true,   // false = remove that option; participants only see the texts above
+  customLabel: "My own text (type, paste or open a file)",
   customDefaultName: "custom",   // file-name prefix if the user doesn't give the text a name
   customMaxChars: 10000,   // longest text accepted (typed or uploaded)
-  // Shown instead of readingInstructions when a custom text is displayed as a passage.
+  // Shown instead of readingInstructions when a text is displayed as a passage.
   passageInstructions: "Press Record, read the text aloud from start to finish at a natural pace, then press Stop. If you stumble, just carry on – or re-record if you prefer.",
 
-  // Word lists. Choose one with ?list=name in the page URL; the first list is the default.
-  lists: {
-    wells: ["KIT", "DRESS", "TRAP", "LOT", "STRUT", "FOOT", "BATH", "CLOTH", "NURSE", "FLEECE", "FACE", "PALM", "THOUGHT", "GOAT", "GOOSE", "PRICE", "CHOICE", "MOUTH", "NEAR", "SQUARE", "START", "NORTH", "FORCE", "CURE", "HAPPY", "LETTER", "COMMA"]
-  }
+  // ---- "Share by email" button on the final screen ----
+  // Opens the phone/tablet share menu with the recordings attached; the participant picks their email app and sends it.
+  // The button is hidden automatically on browsers that can't share files (most desktop browsers).
+  shareEnabled: true,
+  shareTo: "j.grafmiller@bham.ac.uk",             // e.g. "name@university.ac.uk". Shown to participants; the share menu can't fill in the address for them.
+  shareSubject: "Recordings from {id}",   // {id} = participant ID
+  shareBody: "Recordings and information file from {id}.",
+  // Acknowledgement shown under the button. {to} becomes " to name@…" if shareTo is set, otherwise empty.
+  shareAck: "By pressing Share, you agree to your recordings (audio files and a small information file) being sent by email{to}. You will choose your email app and send the message yourself."
 };
 /* ==================================================================== */
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-let listName = (params.get("list") && CONFIG.lists[params.get("list")]) ? params.get("list") : Object.keys(CONFIG.lists)[0];
-const DEFAULT_LIST = listName;
-let WORDS = CONFIG.lists[listName];
+const CUSTOM = "__custom__";
+let listName = CONFIG.texts[0].name;
+let WORDS = [];
 let textMode = "list";            // "list" or "passage"
 let passageText = "";             // only used in passage mode
-let textSource = "config list: " + listName;
+let textSource = "";
 
 const urlNum = (k, lo, hi) => { const v = parseFloat(params.get(k)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null; };
 const REPS = Math.round(urlNum("reps", 1, 20) ?? Math.max(1, CONFIG.repetitions));
@@ -208,6 +242,23 @@ function checkStart() { $("startBtn").disabled = !(cleanId($("pid").value) && $(
 $("pid").addEventListener("input", checkStart);
 $("consent").addEventListener("change", checkStart);
 
+/* ---------- Text choice (dropdown) ---------- */
+for (const t of CONFIG.texts) {
+  const o = document.createElement("option");
+  o.value = t.name; o.textContent = t.label;
+  $("textChoice").appendChild(o);
+}
+if (CONFIG.allowCustomText) {
+  const o = document.createElement("option");
+  o.value = CUSTOM; o.textContent = CONFIG.customLabel;
+  $("textChoice").appendChild(o);
+}
+const wanted = params.get("list");
+if (wanted && CONFIG.texts.some(t => t.name === wanted)) $("textChoice").value = wanted;
+function showCustomPanel() { $("customPanel").hidden = $("textChoice").value !== CUSTOM; $("startStatus").textContent = ""; }
+$("textChoice").addEventListener("change", showCustomPanel);
+showCustomPanel();
+
 /* ---------- Custom text ---------- */
 let customFileName = "";
 const customMode = () => document.querySelector('input[name="mode"]:checked').value;
@@ -230,7 +281,6 @@ function updateCustomInfo() {
   $("customInfo").textContent = msg;
 }
 if (CONFIG.allowCustomText) {
-  $("customPanel").hidden = false;
   $("customText").maxLength = CONFIG.customMaxChars;
   $("customText").addEventListener("input", () => { customFileName = ""; updateCustomInfo(); });
   document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener("change", updateCustomInfo));
@@ -260,25 +310,45 @@ if (CONFIG.allowCustomText) {
   });
 }
 
-// Called on Start: use the custom text if there is one, otherwise the configured list.
-function applyCustomText() {
-  const t = CONFIG.allowCustomText ? normalise($("customText").value) : "";
-  if (!t) {   // back to the configured list (in case Start was pressed before with custom text)
-    listName = DEFAULT_LIST; WORDS = CONFIG.lists[listName]; textMode = "list"; passageText = "";
-    textSource = "config list: " + listName;
-    return true;
+// Called on Start: sets up the chosen text. Returns "" if all is well, otherwise a message for the participant.
+async function applyText() {
+  const choice = $("textChoice").value;
+  if (choice === CUSTOM) {
+    const t = normalise($("customText").value);
+    if (!t) return "Your own text is empty. Type or paste some text, open a file, or choose a different text above.";
+    textMode = customMode();
+    listName = cleanId($("customName").value).slice(0, 30) || CONFIG.customDefaultName;
+    textSource = customFileName ? "uploaded file: " + customFileName : "typed/pasted";
+    return setText(t);
   }
-  textMode = customMode();
-  listName = cleanId($("customName").value).slice(0, 30) || CONFIG.customDefaultName;
-  textSource = customFileName ? "uploaded file: " + customFileName : "typed/pasted";
+  const def = CONFIG.texts.find(x => x.name === choice);
+  textMode = def.type === "passage" ? "passage" : "list";
+  listName = def.name;
+  if (def.file) {
+    const url = CONFIG.textsFolder + def.file;
+    let t;
+    try {
+      const r = await fetch(url, { cache: "no-cache" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      t = normalise(await r.text());
+    } catch (e) {
+      return `Couldn't load "${def.label}" (${def.file}). Check your internet connection and try again, or choose a different text. If you opened this page as a file on your computer, open it from its web address instead.`;
+    }
+    if (def.joinLines) t = t.replace(/\s*\n\s*/g, " ");
+    textSource = "file: " + url;
+    return setText(t);
+  }
+  textSource = "built-in list: " + def.name;
+  WORDS = def.words.slice(); passageText = "";
+  return WORDS.length ? "" : "This list is empty.";
+}
+function setText(t) {
   if (textMode === "list") {
-    WORDS = parseItems(t);
-    if (!WORDS.length) return false;
-  } else {
-    passageText = t;
-    WORDS = t.split(/\s+/);
+    WORDS = parseItems(t); passageText = "";
+    return WORDS.length ? "" : "No items found in that text.";
   }
-  return true;
+  passageText = t; WORDS = t.split(/\s+/);
+  return t ? "" : "That text is empty.";
 }
 
 function renderText() {
@@ -301,6 +371,8 @@ function renderText() {
     $("passage").textContent = passageText;
     return;
   }
+  $("wordList").hidden = false;
+  $("passage").hidden = true;
   for (const w of WORDS) { const li = document.createElement("li"); li.textContent = w; $("wordList").appendChild(li); }
   // Long items (phrases/sentences) get one per row instead of the grid.
   $("wordList").classList.toggle("long", WORDS.some(w => w.length > 14));
@@ -308,9 +380,14 @@ function renderText() {
 
 $("startBtn").addEventListener("click", async () => {
   state.pid = cleanId($("pid").value);
-  if (!applyCustomText()) {
+  $("startBtn").disabled = true;
+  $("startStatus").className = "status";
+  $("startStatus").textContent = "Loading…";
+  const problem = await applyText();
+  checkStart();
+  if (problem) {
     $("startStatus").className = "status err";
-    $("startStatus").textContent = "Your custom text is empty. Add some text or clear the box.";
+    $("startStatus").textContent = problem;
     return;
   }
   renderText();
@@ -322,6 +399,7 @@ $("startBtn").addEventListener("click", async () => {
     $("startStatus").textContent = micErrorMessage(e);
     return;
   }
+  $("startStatus").textContent = "";
   $("sStart").hidden = true;
   $("sRec").hidden = false;
   showWord();
@@ -587,6 +665,7 @@ function finish() {
   $("sRec").hidden = true; $("sDone").hidden = false;
   if (CONFIG.requestFilesUrl) { $("reqLink").href = CONFIG.requestFilesUrl; $("reqLink").hidden = false; }
   renderList(allFiles());
+  setupShare();
   if (CONFIG.uploadUrl) {
     $("doneMsg").textContent = "Uploading your recordings…";
     uploadAll();
@@ -594,6 +673,38 @@ function finish() {
     $("doneMsg").textContent = "Please download the zip file" + (CONFIG.requestFilesUrl ? ", then press 'Open upload folder' and add it there." : " and send it to your tutor.");
   }
 }
+/* ---------- Share by email (Web Share API, phones/tablets) ---------- */
+// Tries the zip first, then the separate files; returns the first set this browser agrees to share, or null.
+async function shareCandidates() {
+  const files = allFiles();
+  const zip = [new File([await makeZip(files)], `${listName}_${state.pid}.zip`, { type: "application/zip" })];
+  const loose = files.map(f => new File([f.blob], f.name, { type: f.blob.type }));
+  return [zip, loose].find(set => navigator.canShare({ files: set })) || null;
+}
+let shareSet = null;   // built once on the final screen, so the tap can call navigator.share straight away (Safari needs that)
+async function setupShare() {
+  if (!CONFIG.shareEnabled || !navigator.share || !navigator.canShare) return;
+  try { shareSet = await shareCandidates(); } catch (e) { return; }
+  if (!shareSet) return;
+  $("shareAck").textContent = CONFIG.shareAck.replace("{to}", CONFIG.shareTo ? " to " + CONFIG.shareTo : "");
+  $("shareBox").hidden = false;
+}
+$("shareBtn").addEventListener("click", async () => {
+  $("shareStatus").className = "status"; $("shareStatus").textContent = "";
+  try {
+    if (!shareSet) throw new Error("unsupported");
+    await navigator.share({
+      files: shareSet,
+      title: CONFIG.shareSubject.replace("{id}", state.pid),
+      text: CONFIG.shareBody.replace("{id}", state.pid)
+    });
+    $("shareStatus").textContent = "Shared. Please check that the email was sent" + (CONFIG.shareTo ? " to " + CONFIG.shareTo : "") + ".";
+  } catch (e) {
+    if (e.name === "AbortError") { $("shareStatus").textContent = "Share cancelled. You can try again."; return; }
+    $("shareStatus").className = "status err";
+    $("shareStatus").textContent = "Couldn't open the share menu. Please use 'Download all (zip)' instead" + (CONFIG.requestFilesUrl ? " and add it to the upload folder." : " and send it to your tutor.");
+  }
+});
 $("retryBtn").addEventListener("click", uploadAll);
 $("zipBtn").addEventListener("click", async () => {
   const blob = await makeZip(allFiles());
