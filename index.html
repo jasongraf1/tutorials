@@ -24,6 +24,9 @@
   .card p{margin:0;color:var(--muted);line-height:1.45;font-size:.95rem}
   .card .go{display:inline-block;margin-top:10px;font-weight:700;color:var(--accent);font-size:.92rem}
   footer{text-align:center;padding:20px;color:var(--muted);font-size:.85rem}
+  div.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  a.go{text-decoration:none;margin-right:18px}
+  a.go:hover,a.go:focus-visible{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -52,11 +55,12 @@
       <p>Draw lines around dialect regions and label how people speak there. This creates JavaScript code that can be embedded directly into a Qualtrics survey question.</p>
       <span class="go">Open →</span>
     </a>
-    <a class="card" href="recording_app.html">
+    <div class="card">
       <h2>Recording task</h2>
-      <p>Record yourself reading a word list or short passage. Participants can download files to share. Get help on how to create a link <a href="recording_app_help.html">here</a>.</p>
-      <span class="go">Open →</span>
-    </a>
+      <p>Record yourself reading a short passage or word list. Still tweaking...</p>
+      <a class="go" href="recording_app.html">Open →</a>
+      <a class="go" href="recording_app_help.html">Help and link builder</a>
+    </div>
   </div>
 </main>
 <footer>&copy; 2026 Jason Grafmiller. Made with help of Claude Opus 5.5</footer>
