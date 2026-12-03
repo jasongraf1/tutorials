@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map task: using your own map</title>
+<link rel="icon" type="image/png" href="../cat-favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1f2933; --muted:#5b6672; --bg:#f7f6f2; --card:#ffffff; --line:#e3e0d8; --field:#b8b4a8; --accent:#6741d9; --tint:#f1eefc; --ok:#2e7d32; --bad:#a61e1e; }
+  * { box-sizing: border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font-family:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 24px; }
+  h1 { font-size:clamp(1.5rem,3vw,2.1rem); margin:0 0 6px; }
+  h2 { font-size:1.25rem; margin:0 0 10px; }
+  h3 { font-size:1.05rem; margin:18px 0 6px; }
+  .sub { margin:0 0 20px; color:var(--muted); max-width:65ch; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 22px; margin:0 0 16px; }
+  p { margin:8px 0; }
+  a { color:var(--accent); }
+  code, pre { font-family:ui-monospace, "Cascadia Mono", Consolas, monospace; font-size:.92em; }
+  code { background:var(--tint); padding:1px 5px; border-radius:5px; overflow-wrap:anywhere; }
+  pre { background:var(--tint); padding:12px 14px; border-radius:8px; overflow-x:auto; margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:.95rem; }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { font-size:.85rem; color:var(--muted); }
+  td:first-child { white-space:nowrap; }
+  table.wrap td:first-child { white-space:normal; }
+  @media (max-width:560px){ table.wrap th, table.wrap td { padding:8px 6px; } }
+  ul, ol { padding-left:1.3em; margin:8px 0; }
+  li { margin:4px 0; }
+  .note { background:var(--tint); border-radius:8px; padding:10px 12px; margin:12px 0; font-size:.95rem; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  nav ol { columns:2; column-gap:24px; } @media (max-width:560px){ nav ol { columns:1; } }
+  /* Checker */
+  label { display:block; font-weight:700; margin:12px 0 4px; }
+  select, input[type=file], input[type=text] { width:100%; font:inherit; font-size:1rem; padding:9px 12px; border:1px solid var(--field); border-radius:8px; background:#fff; color:var(--ink); }
+  button { font:inherit; padding:10px 16px; border-radius:10px; border:1px solid var(--field); background:#fff; color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; align-items:center; }
+  .units { max-height:260px; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:6px 10px; columns:2; column-gap:18px; }
+  @media (max-width:560px){ .units { columns:1; } }
+  .units label { display:flex; gap:6px; align-items:flex-start; font-weight:400; margin:3px 0; break-inside:avoid; }
+  .units input { margin-top:4px; }
+  .report li.ok::marker { content:"✓  "; color:var(--ok); }
+  .report li.bad::marker { content:"✗  "; color:var(--bad); }
+  .report li.warn::marker { content:"!  "; color:#8f5a00; }
+  .report li.bad { color:var(--bad); }
+  #copyMsg { color:var(--ok); font-weight:700; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  footer { text-align:center; padding:20px; color:var(--muted); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Map task: using your own map</h1>
+  <p class="sub">The <a href="builder.html">map task</a> comes with two maps: the UK and Ireland, and the West Midlands.
+    This page explains how to add a map of another area (for example the North East, Scotland or a single city) from a GeoJSON boundary file.</p>
+
+  <nav class="card" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#before">Before you start</a></li>
+      <li><a href="#find">Finding a boundary file</a></li>
+      <li><a href="#prepare">Checking and preparing the file</a></li>
+      <li><a href="#checker">GeoJSON checker</a></li>
+      <li><a href="#make">Making the map file</a></li>
+      <li><a href="#places">Adding city and town names</a></li>
+      <li><a href="#builder">Adding the map to the builder</a></li>
+      <li><a href="#advice">Advice for a good map</a></li>
+      <li><a href="#trouble">If something goes wrong</a></li>
+    </ol>
+  </nav>
+
+  <!-- ============ 1. BEFORE ============ -->
+  <section class="card" id="before">
+    <h2>1. Before you start</h2>
+    <p>The map task can't load a GeoJSON file directly. A GeoJSON file is first turned into a small <b>map file</b>
+      (<code>maps/&lt;name&gt;.js</code>) by a short Python script. The map file then has to be on the same website as the task, next to <code>map.html</code>.</p>
+    <p>So there are two ways to get a new map:</p>
+    <div class="cols">
+      <div>
+        <h3>A. Ask your tutor</h3>
+        <p>Send your tutor the area you want (or a GeoJSON file) and the list of places to label. Once the map is added to the main site,
+          it appears in the builder's <b>Which map?</b> list for everyone. This is the easiest way.</p>
+      </div>
+      <div>
+        <h3>B. Use your own copy</h3>
+        <p>Make your own copy of the pages on GitHub and switch on GitHub Pages. Copy the whole <code>qualtrics_map_task</code> folder
+          (and <code>cat-favicon.png</code> next to it), then follow sections 2–7. Open <b>your</b> copy of <code>builder.html</code>: it fills in your
+          own map address, so the code you copy uses your maps.</p>
+      </div>
+    </div>
+    <h3>What you need for B</h3>
+    <ul>
+      <li>Python 3, with the <code>shapely</code> package: <code>pip install shapely</code> (on Windows you may need <code>py -m pip install shapely</code>).</li>
+      <li>The two scripts in the <code>tools</code> folder: <code>make_region_map.py</code> and <code>set_places.py</code>.</li>
+      <li>Optional, but helpful: <a href="https://mapshaper.org">mapshaper.org</a>, a free website for looking at and fixing map files. Your file stays on your computer.</li>
+    </ul>
+    <div class="note">The participant's answers are never stored with the map. Each drawing is saved as longitude and latitude, so
+      the <a href="results.html">results viewer</a> and the R script work with your map with no extra steps, as long as the map file is in the <code>maps</code> folder of the same copy.</div>
+  </section>
+
+  <!-- ============ 2. FIND ============ -->
+  <section class="card" id="find">
+    <h2>2. Finding a boundary file</h2>
+    <p>You need a file of <b>areas</b> (polygons), such as counties or council areas, that together cover your region. Good free sources:</p>
+    <table class="wrap">
+      <thead><tr><th>Source</th><th>What it has</th><th>Licence</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/">Natural Earth</a></td>
+          <td>Countries and first-level areas (counties, unitary authorities, Scottish council areas) for the whole world. Simple shapes. This is what the built-in maps use.</td>
+          <td>Public domain: no credit needed</td></tr>
+        <tr><td><a href="https://geoportal.statistics.gov.uk/">ONS Open Geography Portal</a></td>
+          <td>Official boundaries for England and Wales, and some UK-wide sets: local authorities, counties, regions, wards. Choose a <b>generalised</b> version (names ending <code>BGC</code> or <code>BUC</code>), not the full-resolution one.</td>
+          <td>Open Government Licence: credit needed (the portal gives the wording)</td></tr>
+        <tr><td><a href="https://www.geoboundaries.org/">geoBoundaries</a></td>
+          <td>Administrative boundaries for most countries, at several levels. Useful outside the UK.</td>
+          <td>Usually CC BY 4.0: credit needed</td></tr>
+      </tbody>
+    </table>
+    <p>Download the <b>GeoJSON</b> version if there is one. If you only get a shapefile (a <code>.zip</code> with <code>.shp</code> inside), open the zip in mapshaper.org and export it as GeoJSON.</p>
+    <div class="note">Write down where the file came from and its licence. You will need a credit line on your pages and in your write-up if the licence asks for one.</div>
+  </section>
+
+  <!-- ============ 3. PREPARE ============ -->
+  <section class="card" id="prepare">
+    <h2>3. Checking and preparing the file</h2>
+    <p>The file must meet these rules:</p>
+    <table>
+      <thead><tr><th>Rule</th><th>Why, and how to fix it</th></tr></thead>
+      <tbody>
+        <tr><td>Longitude/latitude</td><td>Coordinates must be in degrees (WGS84, also called EPSG:4326), for example <code>-1.90, 52.48</code>.
+          Some UK files use British National Grid, with numbers like <code>406000, 286000</code>. To fix: in mapshaper.org, open <b>Console</b> and type <code>-proj wgs84</code>.</td></tr>
+        <tr><td>Areas, not points</td><td>The file must contain Polygon or MultiPolygon shapes. Lines and points are ignored.</td></tr>
+        <tr><td>A name for each area</td><td>Each area needs a field holding its name (for example <code>name</code> or <code>LAD24NM</code>). You choose areas by name.</td></tr>
+        <tr><td>Not huge</td><td>Files over about 50 MB are slow. In mapshaper.org, <b>Simplify</b> to about 5–10% first, then export.</td></tr>
+      </tbody>
+    </table>
+    <p>The checker below tests all of these for you.</p>
+  </section>
+
+  <!-- ============ 4. CHECKER ============ -->
+  <section class="card" id="checker">
+    <h2>4. GeoJSON checker</h2>
+    <p>Open your GeoJSON file here. The checker tells you if it will work, lets you tick the areas that make up your region, and writes the command for section 5.
+      <b>Your file is not uploaded anywhere.</b></p>
+    <label for="gjFile">GeoJSON file</label>
+    <input type="file" id="gjFile" accept=".geojson,.json,application/geo+json,application/json">
+    <ul class="report" id="report" aria-live="polite"></ul>
+
+    <div id="pick" hidden>
+      <div class="cols">
+        <div>
+          <label for="nameField">Field with the area names</label>
+          <select id="nameField"></select>
+        </div>
+        <div>
+          <label for="filterField">Only use areas where… <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+          <select id="filterField"></select>
+          <select id="filterValue" style="margin-top:6px" hidden></select>
+        </div>
+      </div>
+      <label for="unitSearch">Tick the areas that make up your region</label>
+      <input type="text" id="unitSearch" placeholder="Type to search…" autocomplete="off">
+      <div class="units" id="units" role="group" aria-label="Areas"></div>
+      <p id="unitCount" style="color:var(--muted);font-size:.9rem"></p>
+      <div class="cols">
+        <div>
+          <label for="mapId">Short name for the map <span style="font-weight:400;color:var(--muted)">(lower case, no spaces, e.g. <code>ne</code>)</span></label>
+          <input type="text" id="mapId" value="mymap" maxlength="20" autocomplete="off">
+        </div>
+        <div>
+          <label for="mapName">Name shown to people</label>
+          <input type="text" id="mapName" value="My region" maxlength="60" autocomplete="off">
+        </div>
+      </div>
+      <h3>Your command</h3>
+      <pre id="cmdOut"></pre>
+      <div class="row">
+        <button id="copyBtn" class="primary" type="button">Copy command</button>
+        <span id="copyMsg" aria-live="polite"></span>
+      </div>
+      <p id="shapeMsg" class="note" hidden></p>
+    </div>
+  </section>
+
+  <!-- ============ 5. MAKE ============ -->
+  <section class="card" id="make">
+    <h2>5. Making the map file</h2>
+    <p>Put your GeoJSON file in the <code>qualtrics_map_task</code> folder, open a terminal there (on Windows: Git Bash or Command Prompt),
+      and run the command from the checker. Or write it yourself:</p>
+    <pre>python tools/make_region_map.py myfile.geojson --name-field LAD24NM --country "" --id ne --name "North East" --inside "Northumberland,County Durham,Newcastle upon Tyne" --bbox -2.8 54.4 -1.0 55.9 --out maps/ne.js</pre>
+    <p>If you are not sure of the names, list them first:</p>
+    <pre>python tools/make_region_map.py myfile.geojson --name-field LAD24NM --country "" --list</pre>
+    <table>
+      <thead><tr><th>Option</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>--name-field</code></td><td>The field with the area names. Default: <code>name</code> (right for Natural Earth).</td></tr>
+        <tr><td><code>--country ""</code></td><td>The script expects Natural Earth files and only uses UK areas. For any other file, add <code>--country ""</code> to switch this off.</td></tr>
+        <tr><td><code>--id</code></td><td>The map's short name. It becomes the file name (<code>maps/ne.js</code>) and the name the builder uses. 1–20 lower-case letters, numbers or <code>_</code>.</td></tr>
+        <tr><td><code>--name</code></td><td>The map's name, shown in the results viewer.</td></tr>
+        <tr><td><code>--inside</code></td><td>The areas that make up your region, separated by commas, spelled exactly as in the file. They are joined into one white region with a dark outline. Every other area nearby is drawn in grey for context.</td></tr>
+        <tr><td><code>--bbox</code></td><td>The edges of the map: west, south, east, north, in degrees. Leave a little space around your region.</td></tr>
+        <tr><td><code>--tol</code></td><td>How much to smooth the outlines, in degrees. <code>0.001</code> (about 100 m, the default) suits a region. Use <code>0.005</code>–<code>0.01</code> for a whole country.</td></tr>
+        <tr><td><code>--prec</code></td><td>How finely participants' drawings are stored. <code>1000</code> (about 110 m, the default) suits a region. Use <code>100</code> (about 1 km) for a whole country, to keep the saved data small.</td></tr>
+        <tr><td><code>--out</code></td><td>Where to save the map file. Always <code>maps/&lt;id&gt;.js</code>.</td></tr>
+      </tbody>
+    </table>
+    <p>The script prints the size of the file it made. Aim for under about 200 KB, so the task loads quickly on phones. If it is bigger, raise <code>--tol</code>.</p>
+  </section>
+
+  <!-- ============ 6. PLACES ============ -->
+  <section class="card" id="places">
+    <h2>6. Adding city and town names</h2>
+    <p>Labels come from the free UK cities list from <a href="https://simplemaps.com/data/uk-cities">Simplemaps</a> (download the Basic version, <code>ukcities.csv</code>). List the places you want, in a sensible order:</p>
+    <pre>python tools/set_places.py ukcities.csv maps/ne.js "Newcastle,Sunderland,Durham,Middlesbrough,Berwick-upon-Tweed:l"</pre>
+    <ul>
+      <li>Add <code>:l</code> to put a label on the <b>left</b> of its dot, for places near the right-hand edge.</li>
+      <li>Welsh places are listed under their Welsh names. Write <code>Cardiff=Caerdydd</code> to show "Cardiff".</li>
+      <li>For places not in the list (for example outside the UK), give the position yourself: <code>Dublin@-6.2603@53.3498</code> (name, longitude, latitude).</li>
+      <li>Use 5–10 well-known places. Too many labels crowd the map on a phone and can steer where people draw.</li>
+    </ul>
+    <div class="note">Simplemaps' free list needs a credit (CC BY 4.0). The script writes it into the map file, and the task shows it under the map when city names are on.</div>
+  </section>
+
+  <!-- ============ 7. BUILDER ============ -->
+  <section class="card" id="builder">
+    <h2>7. Adding the map to the builder</h2>
+    <p>First check the map on its own: open <code>map.html?map=ne</code> (with your map's short name) in your copy of the site. Draw on it to make sure it works.</p>
+    <p>Then open <code>builder.html</code> in a text editor. Near the bottom, find <code>maps: {</code> in the DEFAULTS part, and add one line for your map:</p>
+    <pre>maps: {
+    uk: { name: "UK and Ireland", ... },
+    wm: { name: "West Midlands", ... },
+    <b>ne: { name: "North East England", hint: "Northumberland, Tyne and Wear, Durham and Teesside.",
+          task: "Draw a line around each area where you think people speak differently.", borders: true }</b>
+  }</pre>
+    <table>
+      <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>ne:</code></td><td>Must match the map's short name (<code>--id</code>).</td></tr>
+        <tr><td><code>name</code>, <code>hint</code></td><td>The text shown in the builder's <b>Which map?</b> list.</td></tr>
+        <tr><td><code>task</code></td><td>The suggested instruction shown above the map.</td></tr>
+        <tr><td><code>borders: true</code></td><td>Shows the "county and borough boundaries" tick box. Leave it out if your map has no inner boundaries.</td></tr>
+      </tbody>
+    </table>
+    <p>Mind the commas between entries. Save, commit and push, wait a minute for GitHub Pages, then open your builder: the new map is in the list.
+      Copy the code again into Qualtrics (the old code still points to the old map).</p>
+  </section>
+
+  <!-- ============ 8. ADVICE ============ -->
+  <section class="card" id="advice">
+    <h2>8. Advice for a good map</h2>
+    <h3>Shape and size</h3>
+    <ul>
+      <li><b>Keep the map roughly square, or wider than tall.</b> The map always fills the width of the screen, so a tall, narrow region (for example the whole North West, from Cheshire to Cumbria) becomes very tall on a phone and people have to scroll to see it all.</li>
+      <li>The map uses a simple flat projection that works well for a region or a country the size of the UK. It is not suitable for continents, or areas crossing the 180° line.</li>
+    </ul>
+    <h3>What the map suggests to people</h3>
+    <ul>
+      <li>Boundaries and place names help people find their way, but they can also <b>steer</b> drawings: people may trace a county line or circle a labelled city.
+        Decide whether you want that, and use the same settings for everyone you compare. You can turn both off in the builder.</li>
+      <li>Choose regions in line with your research question. Grey neighbouring areas show people where your region ends, but they can still draw over them.</li>
+    </ul>
+    <h3>Keeping your data usable</h3>
+    <ul>
+      <li><b>Never reuse a short name for a different area.</b> Old responses record the short name, and the results viewer draws them on whatever map has that name now.
+        Fixing a typo in a label or smoothing an outline is fine: drawings are stored as longitude and latitude, not positions on the picture.</li>
+      <li>Don't change the map once data collection has started, so everyone sees the same thing.</li>
+      <li>Do a full test with the anonymous survey link on a phone, then open the export in the <a href="results.html">results viewer</a>, before you send the survey out.</li>
+    </ul>
+    <h3>Credits and privacy</h3>
+    <ul>
+      <li>Add a credit for your boundary file if its licence needs one: in the comment at the top of the map file, in the builder's footer, and in your write-up.</li>
+      <li>Your copy of the site is public, and participants' browsers load the map from it (GitHub can see their IP address, as with any website). Mention this in your ethics application if your institution asks about it.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 9. TROUBLE ============ -->
+  <section class="card" id="trouble">
+    <h2>9. If something goes wrong</h2>
+    <table class="wrap">
+      <thead><tr><th>Message or problem</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td>"not in longitude/latitude"</td><td>Convert the file to WGS84 (section 3), then try again.</td></tr>
+        <tr><td>"Could not find these units"</td><td>A name in <code>--inside</code> is spelled differently in the file, or it is outside <code>--bbox</code>. Run with <code>--list</code> and copy the names exactly. Check you used <code>--country ""</code> for files that are not from Natural Earth.</td></tr>
+        <tr><td>An area name contains a comma</td><td>The <code>--inside</code> list is split at commas, so the script can't find it. Rename it in mapshaper.org first.</td></tr>
+        <tr><td>"No module named shapely"</td><td>Run <code>pip install shapely</code> (or <code>py -m pip install shapely</code> on Windows).</td></tr>
+        <tr><td>The task says "the map could not be loaded"</td><td>The map file is not at <code>maps/&lt;id&gt;.js</code> next to <code>map.html</code>, the name doesn't match, or GitHub Pages hasn't updated yet. Wait a minute, then reload.</td></tr>
+        <tr><td>The new map is not in the builder</td><td>Check the line you added in <code>builder.html</code> (section 7), especially commas and quotation marks. Make sure you opened <b>your</b> copy of the builder.</td></tr>
+        <tr><td>The map is tiny, or all grey</td><td>The <code>--bbox</code> numbers are in the wrong order. They go west, south, east, north (for the UK, the first and third are usually negative).</td></tr>
+        <tr><td>Labels are in the wrong place or overlap</td><td>Remove a label, or add <code>:l</code> to put it on the other side of its dot (section 6).</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+<footer>&copy; 2026 Jason Grafmiller. Made with help of Claude</footer>
+
+<script>
+/* ================== SETTINGS – edit this part ================== */
+const MARGIN = 0.08;          // space added around the ticked areas, as a share of their width/height
+const MAX_FILE_MB = 80;       // larger files are refused (simplify them in mapshaper.org first)
+const MAX_UNITS = 3000;       // most areas listed in the checker
+/* =============================================================== */
+const $ = id => document.getElementById(id);
+let FEATS = [], FIELDS = [], ticked = new Set();
+
+function li(cls, text) { const e = document.createElement("li"); e.className = cls; e.textContent = text; $("report").appendChild(e); }
+function eachXY(c, fn) { if (typeof c[0] === "number") fn(c[0], c[1]); else for (const k of c) eachXY(k, fn); }
+function bboxOf(geom) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  const walk = g => { if (!g) return; if (g.type === "GeometryCollection") (g.geometries || []).forEach(walk);
+    else if (g.coordinates) eachXY(g.coordinates, (x, y) => { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }); };
+  walk(geom); return b;
+}
+const isArea = g => g && (g.type === "Polygon" || g.type === "MultiPolygon");
+
+$("gjFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("report").replaceChildren(); $("pick").hidden = true; ticked = new Set();
+  if (f.size > MAX_FILE_MB * 1e6) { li("bad", `The file is ${(f.size / 1e6).toFixed(0)} MB. Simplify it in mapshaper.org first (section 3).`); return; }
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (err) { li("bad", "This is not a readable GeoJSON file (" + err.message + ")."); return; }
+  const feats = data && data.type === "FeatureCollection" ? data.features || [] : data && data.type === "Feature" ? [data] : [];
+  if (!feats.length) { li("bad", "No features found. The file should be a GeoJSON FeatureCollection."); return; }
+  li("ok", `Read ${f.name}: ${feats.length} features, ${(f.size / 1e6).toFixed(1)} MB.`);
+  if (f.size > 20e6) li("warn", "This is a big file. The script will cope, but simplifying it in mapshaper.org first makes everything faster.");
+  const areas = feats.filter(x => isArea(x.geometry));
+  if (!areas.length) { li("bad", "There are no areas (polygons) in this file, only lines or points. You need a file of areas."); return; }
+  if (areas.length < feats.length) li("warn", `${feats.length - areas.length} features are not areas and will be ignored.`);
+  else li("ok", "All features are areas (polygons).");
+  const b = bboxOf({ type: "GeometryCollection", geometries: areas.map(x => x.geometry) });
+  if (Math.abs(b[0]) > 180 || Math.abs(b[2]) > 180 || Math.abs(b[1]) > 90 || Math.abs(b[3]) > 90) {
+    li("bad", `The coordinates are not longitude/latitude (they go up to ${Math.round(Math.max(Math.abs(b[2]), Math.abs(b[3])))}). ` +
+      "This is probably British National Grid. Convert it in mapshaper.org with the command -proj wgs84, export as GeoJSON, then try again.");
+    return;
+  }
+  li("ok", `Coordinates are longitude/latitude (from ${b[0].toFixed(2)}, ${b[1].toFixed(2)} to ${b[2].toFixed(2)}, ${b[3].toFixed(2)}).`);
+  FEATS = areas.map(x => ({ props: x.properties || {}, bb: bboxOf(x.geometry) }));
+  FIELDS = [...new Set(FEATS.flatMap(x => Object.keys(x.props)))];
+  const textFields = FIELDS.filter(k => FEATS.some(x => typeof x.props[k] === "string"));
+  if (!textFields.length) { li("bad", "No text fields found, so the areas have no names to choose by."); return; }
+  // guess the name field
+  const guess = textFields.find(k => /^name$/i.test(k)) || textFields.find(k => /NM$|name/i.test(k)) || textFields[0];
+  fill($("nameField"), textFields.map(k => ({ v: k, t: `${k}  (e.g. ${sample(k)})` })), guess);
+  fill($("filterField"), [{ v: "", t: "(all areas)" }, ...textFields.map(k => ({ v: k, t: k }))], FIELDS.includes("admin") ? "admin" : "");
+  onFilterField();
+  if (FIELDS.includes("admin")) $("filterValue").value = [...$("filterValue").options].some(o => o.value === "United Kingdom") ? "United Kingdom" : $("filterValue").value;
+  $("pick").hidden = false; listUnits();
+});
+function sample(k) { const v = FEATS.find(x => typeof x.props[k] === "string"); return v ? String(v.props[k]).slice(0, 30) : ""; }
+function fill(sel, opts, value) { sel.replaceChildren(); opts.forEach(o => { const e = document.createElement("option"); e.value = o.v; e.textContent = o.t; sel.appendChild(e); }); if (value !== undefined) sel.value = value; }
+function onFilterField() {
+  const k = $("filterField").value; $("filterValue").hidden = !k;
+  if (k) fill($("filterValue"), [...new Set(FEATS.map(x => String(x.props[k] ?? "")))].sort().slice(0, 500).map(v => ({ v, t: v })));
+}
+function pool() {
+  const fk = $("filterField").value, fv = $("filterValue").value;
+  return FEATS.filter(x => !fk || String(x.props[fk] ?? "") === fv);
+}
+function listUnits() {
+  const nk = $("nameField").value, q = $("unitSearch").value.trim().toLowerCase();
+  const names = [...new Set(pool().map(x => x.props[nk]).filter(v => typeof v === "string" && v))].sort((a, b) => a.localeCompare(b));
+  const box = $("units"); box.replaceChildren();
+  names.filter(n => !q || n.toLowerCase().includes(q) || ticked.has(n)).slice(0, MAX_UNITS).forEach(n => {
+    const lab = document.createElement("label"), cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = ticked.has(n);
+    cb.onchange = () => { cb.checked ? ticked.add(n) : ticked.delete(n); build(); };
+    lab.append(cb, document.createTextNode(n)); box.appendChild(lab);
+  });
+  if (!names.length) box.textContent = "No areas match.";
+  build();
+}
+function shellQuote(s) { return '"' + s.replace(/(["\\$`])/g, "\\$1") + '"'; }
+function build() {
+  const nk = $("nameField").value, fk = $("filterField").value, fv = $("filterValue").value;
+  const id = ($("mapId").value.trim().toLowerCase().replace(/[^a-z0-9_]/g, "") || "mymap").slice(0, 20);
+  const chosen = [...ticked], sel = pool().filter(x => ticked.has(x.props[nk]));
+  $("unitCount").textContent = chosen.length ? `${chosen.length} area${chosen.length === 1 ? "" : "s"} ticked.` : "Tick at least one area.";
+  const msg = $("shapeMsg"); msg.hidden = true;
+  if (!chosen.length) { $("cmdOut").textContent = "(tick some areas first)"; return; }
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  sel.forEach(x => { b[0] = Math.min(b[0], x.bb[0]); b[1] = Math.min(b[1], x.bb[1]); b[2] = Math.max(b[2], x.bb[2]); b[3] = Math.max(b[3], x.bb[3]); });
+  const w = b[2] - b[0], h = b[3] - b[1];
+  const bb = [b[0] - w * MARGIN, b[1] - h * MARGIN, b[2] + w * MARGIN, b[3] + h * MARGIN].map(v => v.toFixed(2));
+  // shape on screen: width shrinks with cos(latitude)
+  const ratio = h / (w * Math.cos(((b[1] + b[3]) / 2) * Math.PI / 180));
+  const big = Math.max(w, h) > 5;
+  const parts = ["python tools/make_region_map.py " + shellQuote(($("gjFile").files[0] || { name: "myfile.geojson" }).name)];
+  if (nk !== "name") parts.push("--name-field " + shellQuote(nk));
+  if (fk === "admin" && fv === "United Kingdom") { /* script default */ }
+  else if (fk) parts.push("--country-field " + shellQuote(fk), "--country " + shellQuote(fv));
+  else parts.push('--country ""');
+  parts.push("--id " + id, "--name " + shellQuote($("mapName").value.trim() || id),
+    "--inside " + shellQuote(chosen.join(",")), "--bbox " + bb.join(" "));
+  if (big) parts.push("--tol 0.005", "--prec 100");
+  parts.push("--out maps/" + id + ".js");
+  $("cmdOut").textContent = parts.join(" ");
+  const notes = [];
+  if (chosen.some(n => n.includes(","))) notes.push("One of your areas has a comma in its name, which the script can't handle. Rename it in mapshaper.org first.");
+  if (ratio > 1.6) notes.push(`This region is about ${ratio.toFixed(1)} times as tall as it is wide, so the map will be very tall on phones. Consider splitting it, or widening the edges in --bbox.`);
+  if (big) notes.push("This is a large area, so the command uses smoother outlines (--tol 0.005) and stores drawings to about 1 km (--prec 100).");
+  if (notes.length) { msg.textContent = notes.join(" "); msg.hidden = false; }
+  $("copyMsg").textContent = "";
+}
+$("nameField").addEventListener("change", () => { ticked = new Set(); listUnits(); });
+$("filterField").addEventListener("change", () => { onFilterField(); ticked = new Set(); listUnits(); });
+$("filterValue").addEventListener("change", () => { ticked = new Set(); listUnits(); });
+$("unitSearch").addEventListener("input", listUnits);
+["mapId", "mapName"].forEach(id => $(id).addEventListener("input", build));
+$("copyBtn").addEventListener("click", async () => {
+  const text = $("cmdOut").textContent;
+  try { await navigator.clipboard.writeText(text); $("copyMsg").textContent = "Copied ✓"; }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($("cmdOut"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    $("copyMsg").textContent = "Press Ctrl+C (or ⌘C) to copy";
+  }
+});
+</script>
+</body>
+</html>

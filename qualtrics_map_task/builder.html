@@ -54,7 +54,7 @@
 <body>
 <main>
   <h1>Map drawing task for Qualtrics</h1>
-  <p class="sub">Participants draw on a map, showing where they think people speak differently, and name each area.
+  <p class="sub">Participants draw on a map of the UK and Ireland, showing where they think people speak differently, and name each area.
     Fill in the boxes below, copy the code, and paste it into one Qualtrics question. That is all.</p>
 
   <div class="card">
@@ -63,10 +63,8 @@
       <div>
         <fieldset>
           <legend>Which map?</legend>
-          <label class="check"><input type="radio" name="map" value="uk" checked>
-            <span><b>UK and Ireland</b><span class="hint">The whole country (Shetland is left out).</span></span></label>
-          <label class="check"><input type="radio" name="map" value="wm">
-            <span><b>West Midlands</b><span class="hint">A close-up of the region: Shropshire, Herefordshire, Staffordshire, Warwickshire, Worcestershire and the West Midlands boroughs.</span></span></label>
+          <div id="mapChoices"></div>
+          <p class="hint" style="margin:8px 0 0">Want a different area? See <a href="custom_maps_help.html">using your own map</a>.</p>
         </fieldset>
 
         <label for="task">Instruction shown above the map</label>
@@ -151,6 +149,8 @@
       <dt>The map says "too detailed to save"</dt>
       <dd>That person drew a very large number of wiggly lines. They can delete one and redraw it. If it happens often,
         raise the character limit under Advanced settings, then run a test to check that Qualtrics keeps the whole answer.</dd>
+      <dt>I need a map of a different area</dt>
+      <dd>Read <a href="custom_maps_help.html">using your own map</a>. You will need your own copy of these pages, or ask your tutor to add the map.</dd>
       <dt>The data looks cut off</dt>
       <dd>Qualtrics has changed its limits on stored text in the past. Lower the character limit and test again.</dd>
       <dt>People cannot scroll on a phone</dt>
@@ -170,10 +170,12 @@ const DEFAULTS = {
   comment: "Anything else? (e.g. what it sounds like, what you think of it)",
   min: 1, places: true, req: true, max: 10000,
   // Each map has its own suggested instruction (used until you type your own).
+  // To add a map: put its file in maps/ (see custom_maps_help.html), then add one entry here.
+  // The key must match the file name (maps/<key>.js). borders: true only if the map has internal boundaries.
   maps: {
-    uk: { task: "Draw a line around each area where you think people speak differently. " +
+    uk: { name: "UK and Ireland", hint: "The whole country (Shetland is left out).", task: "Draw a line around each area where you think people speak differently. " +
                 "After each line, give the area a name. Draw as many or as few as you like." },
-    wm: { task: "Draw a line around each area where you think people speak differently. " +
+    wm: { name: "West Midlands", hint: "A close-up of the region: Shropshire, Herefordshire, Staffordshire, Warwickshire, Worcestershire and the West Midlands boroughs.", task: "Draw a line around each area where you think people speak differently. " +
                 "After each line, give the area a name. Draw as many or as few as you like.", borders: true }
   },
   // Where map.html lives on the web. When this page is opened from GitHub Pages this is filled in automatically.
@@ -182,8 +184,17 @@ const DEFAULTS = {
 /* =============================================================== */
 
 const $ = id => document.getElementById(id);
+// Build the "Which map?" choices from DEFAULTS.maps
+Object.entries(DEFAULTS.maps).forEach(([id, m], i) => {
+  const lab = document.createElement("label"); lab.className = "check";
+  lab.innerHTML = '<input type="radio" name="map"><span><b></b><span class="hint"></span></span>';
+  const r = lab.querySelector("input"); r.value = id; r.checked = i === 0;
+  lab.querySelector("b").textContent = m.name || id;
+  lab.querySelector(".hint").textContent = m.hint ? " " + m.hint : "";
+  document.getElementById("mapChoices").appendChild(lab);
+});
 const here = /^https?:/.test(location.protocol) ? new URL("map.html", location.href).href : DEFAULTS.mapUrl;
-$("task").value = DEFAULTS.maps.uk.task; $("label").value = DEFAULTS.label; $("comment").value = DEFAULTS.comment;
+$("task").value = Object.values(DEFAULTS.maps)[0].task; $("label").value = DEFAULTS.label; $("comment").value = DEFAULTS.comment;
 $("min").value = DEFAULTS.min; $("places").checked = DEFAULTS.places; $("req").checked = DEFAULTS.req;
 $("max").value = DEFAULTS.max; $("mapurl").value = here;
 

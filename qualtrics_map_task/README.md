@@ -10,6 +10,7 @@ Qualtrics survey by pasting one code snippet into one question.
 | `builder.html` | **Start here.** Students choose wording and options, copy the snippet, and follow the how-to steps. |
 | `map.html` | The map task itself. It runs inside an iframe in the survey. Open it directly for a practice run (add `?map=wm` for the West Midlands). |
 | `maps/uk.js`, `maps/wm.js` | One file per map: outline, bounds, city labels and how finely drawings are stored. `map.html` loads the one it is asked for. Keep this folder next to `map.html`. |
+| `custom_maps_help.html` | How to add a map of another area from a GeoJSON file, with an in-browser checker that writes the `make_region_map.py` command. Linked from the builder. |
 | `results.html` | **Results viewer.** Upload the Qualtrics CSV and get one image per participant (zip), a combined overlay or density image, and a CSV of the drawings. Runs entirely in the browser. |
 | `example_export.csv` | Synthetic Qualtrics-style export (12 made-up participants, West Midlands) for trying the results viewer. Not real data. |
 | `decode_pd_map.R` | Turns the saved data into one row per drawing with an `sf` geometry (WGS84 lon/lat). |
@@ -41,7 +42,8 @@ by hand (-6.2603, 53.3498). The CSV itself is not in the repo; download it from 
 **Adding a map.** The base map is loaded by the page and never saved in Qualtrics, so its size has no effect on
 the stored data. A bigger map file only means a slower page load. What goes into Qualtrics is the participant's
 drawings: the number of points (simplified automatically) times the stored precision. To add another region, run
-`tools/make_region_map.py` (instructions in its header), then add the map to the `DEFAULTS.maps` list in `builder.html`.
+`tools/make_region_map.py` (see `custom_maps_help.html`), then add one entry to `DEFAULTS.maps` in `builder.html`.
+The builder's "Which map?" list is built from `DEFAULTS.maps`, so no other edit is needed.
 
 ## How it works
 
